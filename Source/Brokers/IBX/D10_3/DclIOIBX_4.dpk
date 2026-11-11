@@ -1,4 +1,4 @@
-package DclIOIBX_4;
+﻿package DclIOIBX_4;
 
 {$R *.res}
 {$R '..\InstantIBX.dcr'}

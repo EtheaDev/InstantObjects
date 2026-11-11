@@ -1,4 +1,4 @@
-program GuiTests;
+﻿program GuiTests;
 
 uses
   Forms,

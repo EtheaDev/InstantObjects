@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Delphi 2010 Custom Attributes framework
  *)

@@ -1,4 +1,4 @@
-{
+﻿{
     $Id: testutils.pas 229 2024-07-24 13:16:29Z cbarazzetta $
     Copyright (c) 2004 by Dean Zobec
 

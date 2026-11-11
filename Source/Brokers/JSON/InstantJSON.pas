@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   JSON Support
  *)
@@ -533,8 +533,12 @@ begin
   begin
     // Delete object file
     try
-      Broker.Connector.Connection.DeleteInstantObject(AObject, FStorageName);
-      Info.Success := True;
+      Info.Success := Broker.Connector.Connection.DeleteInstantObject(
+        AObject, FStorageName);
+      // The object storage still exists: the object must stay persistent
+      if not Info.Success then
+        raise EInstantError.CreateFmt(SCannotDeleteObjectStorage,
+          [AObject.ClassName, AObject.PersistentId]);
       Info.Conflict := not Info.Success;
     except
       on EAbort do
@@ -601,6 +605,15 @@ begin
     Info := @AInfo;
     Info.Conflict := False;
   end;
+
+  // Storing a new object, or changing the Id of a stored object, with the Id
+  // of another stored object is a key violation (as with the SQL brokers):
+  // the file of the other object must not be overwritten
+  if Map.IsRootMap and
+    (not AObject.IsPersistent or (NewId <> AObject.PersistentId)) and
+    Locate(AObject, NewId) then
+    raise EInstantKeyViolation.CreateFmt(SKeyViolation,
+      [AObject.ClassName, NewId]);
 
   if AObject.IsPersistent then
   begin
@@ -1368,7 +1381,10 @@ function TJSONFilesAccessor.InternalDeleteInstantObject(
 var
   LFileName: string;
 begin
-  LFileName := GetObjectFileName(AStorageName, AObject.ClassName, AObject.Id);
+  // The stored file is named after the persistent Id (the Id may have
+  // been changed in memory)
+  LFileName := GetObjectFileName(AStorageName, AObject.ClassName,
+    AObject.PersistentId);
   Result := DeleteInstantObjectJSONFile(AObject, LFileName);
 end;
 

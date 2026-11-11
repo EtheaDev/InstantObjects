@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Attribute Editor
  *)
@@ -737,7 +737,8 @@ begin
     CanHaveForeignKeyFields := Subject.CanHaveForeignKeyFields;
     IsString := Subject.AttributeType in [atString, atMemo];
     IsEnum := Subject.IsEnum;
-    CanPk := Subject.AttributeType in [atInteger, atString, atDateTime, atDate, atTime];
+    CanPk := Subject.AttributeType in [atInteger, atString, atDateTime, atDate,
+      atTime, atTimeStamp];
   end;
 
   HasName := NameEdit.Text <> '';

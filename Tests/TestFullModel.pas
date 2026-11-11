@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestMinimalModel
  *
@@ -117,6 +117,7 @@ begin
   FConn.Connection := TXMLFilesAccessor.Create(FConn);
   FStoragePath := ExtractFilePath(ParamStr(0))+'XMLTestData'+PathDelim;
   FConn.Connection.RootFolder := FStoragePath;
+  ClearXMLTestData(FStoragePath);
   ForceDirectories(FConn.Connection.RootFolder);
   ForceDirectories(FConn.Connection.RootFolder+'SampleClass\');
   ForceDirectories(FConn.Connection.RootFolder+'Person\');

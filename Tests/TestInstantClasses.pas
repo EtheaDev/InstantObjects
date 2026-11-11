@@ -1,4 +1,4 @@
-(*
+ï»¿(*
  *   InstantObjects Test Suite
  *   TestInstantClasses
  *)
@@ -75,6 +75,7 @@ type
     procedure TestInstantReadWriteObjectToStream;
     procedure TestInstantConverters;
     procedure TestInstantXMLProducer;
+    procedure TestInstantReadObjectXMLFromPosition;
   end;
 
 implementation
@@ -322,7 +323,7 @@ begin
   iw := TInstantWriter.Create(ms);
   c := TInstantGuineaPig.Create(nil);
   try
-    c.PigName := 'AZazòèìù !$';
+    c.PigName := 'AZazÃ²Ã¨Ã¬Ã¹ !$';
     c.Age := 123456;
     c.Weight := -1.2345789;
 
@@ -336,7 +337,7 @@ begin
     ms.Position := 0;
 
     ir.ReadObject(c);
-    AssertEquals('AZazòèìù !$', c.PigName);
+    AssertEquals('AZazÃ²Ã¨Ã¬Ã¹ !$', c.PigName);
     AssertEquals(123456, c.Age);
     AssertEquals(-1.2345789, c.Weight);
 
@@ -362,7 +363,7 @@ begin
   iw := TInstantWriter.Create(ms);
   c := TInstantGuineaPig.Create(nil);
   try
-    c.PigName := 'AZazòèìù !$';
+    c.PigName := 'AZazÃ²Ã¨Ã¬Ã¹ !$';
     c.Age := 123456;
     c.Weight := -1.2345789;
 
@@ -376,7 +377,7 @@ begin
     
     //read class
     InstantReadObjectFromStream(ms, c, nil);
-    AssertEquals('AZazòèìù !$', c.PigName);
+    AssertEquals('AZazÃ²Ã¨Ã¬Ã¹ !$', c.PigName);
     AssertEquals(123456, c.Age);
     AssertEquals(-1.2345789, c.Weight);
 
@@ -482,6 +483,43 @@ begin
   end;
 end;
 
+procedure TTestInstantClasses.TestInstantReadObjectXMLFromPosition;
+const
+  Prefix: RawByteString = 'HEADER';
+var
+  ms: TMemoryStream;
+  src, dst: TInstantGuineaPig;
+  LRaised: string;
+begin
+  // InstantReadObject must read from the current stream position,
+  // not assume the object starts at offset 0.
+  ms := TMemoryStream.Create;
+  src := TInstantGuineaPig.Create(nil);
+  dst := TInstantGuineaPig.Create(nil);
+  try
+    src.PigName := 'Peppa';
+    src.Age := 7;
+    ms.WriteBuffer(Prefix[1], Length(Prefix));
+    InstantWriteObject(ms, sfXML, src);
+    dst.PigName := '';
+    dst.Age := 0;
+    ms.Position := Length(Prefix);
+    LRaised := '';
+    try
+      InstantReadObject(ms, sfXML, dst);
+    except
+      on E: Exception do
+        LRaised := E.ClassName;
+    end;
+    AssertEquals('Unexpected exception', '', LRaised);
+    AssertEquals('PigName', 'Peppa', dst.PigName);
+    AssertEquals(7, dst.Age);
+  finally
+    dst.Free;
+    src.Free;
+    ms.Free;
+  end;
+end;
 
 { TInstantGuineaPig }
 

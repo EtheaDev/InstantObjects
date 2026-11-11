@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantTableMetadata
  *)

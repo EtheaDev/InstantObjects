@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Core Classes
  *)
@@ -466,6 +466,13 @@ type
     procedure SetAsTime(AValue: TDateTime); override;
  end;
 
+  // Date and time with the highest precision supported by the database
+  // (e.g. DATETIME2(7) on MS SQL Server, where DateTime is DATETIME2(3))
+  TInstantTimeStamp = class(TInstantDateTime)
+  protected
+    class function AttributeType: TInstantAttributeType; override;
+  end;
+
   TInstantDate = class(TInstantCustomDateTime)
   protected
     class function AttributeType: TInstantAttributeType; override;
@@ -534,6 +541,7 @@ type
   TInstantMemo = class(TInstantBlob)
   protected
     class function AttributeType: TInstantAttributeType; override;
+    function GetValue: string; override;
     procedure SetValue(const AValue: string); override;
     procedure ReadObject(Reader: TInstantReader); override;
     procedure WriteObject(Writer: TInstantWriter); override;
@@ -1727,7 +1735,7 @@ function InstantDataTypeToFieldType(const InstantDataType: TInstantDataType;
 const
   InstantDataTypeStrings: array[TInstantDataType] of string =
     ('Integer', 'Float', 'Currency', 'Boolean', 'String', 'Memo', 'DateTime',
-     'Blob', 'Date', 'Time', 'Integer');
+     'Blob', 'Date', 'Time', 'Integer', 'TimeStamp');
 
 procedure AssignInstantDataTypeStrings(Strings: TStrings);
 
@@ -1763,6 +1771,10 @@ var
 
 { Global routines }
 
+threadvar
+  // Objects already handled by the outermost StoreAllInstantObjects call
+  StoreAllVisited: TList;
+
 function StoreAllInstantObjects(const ARootObject: TInstantObject;
   const AUseTransaction: Boolean = True;
   const ARecursionPath: string = ''): Integer;
@@ -1770,11 +1782,20 @@ var
   LResult: Integer;
   LConnector: TInstantConnector;
   LWasInTransaction: Boolean;
+  LOwnsVisited: Boolean;
 begin
   Assert(Assigned(ARootObject), 'ARootObject not assigned. Recursion path: ' + ARecursionPath);
   LConnector := ARootObject.Connector;
   Assert(Assigned(LConnector), 'ARootObject.Connector not assigned');
 
+  // Each object is handled once: circular references would recurse forever
+  LOwnsVisited := not Assigned(StoreAllVisited);
+  if LOwnsVisited then
+    StoreAllVisited := TList.Create
+  else if StoreAllVisited.IndexOf(ARootObject) >= 0 then
+    Exit(0);
+  try
+  StoreAllVisited.Add(ARootObject);
   LResult := 0;
 
   LWasInTransaction := LConnector.InTransaction;
@@ -1836,6 +1857,10 @@ begin
     end;
   end;
   Result := LResult;
+  finally
+    if LOwnsVisited then
+      FreeAndNil(StoreAllVisited);
+  end;
 end;
 
 procedure AssignInstantStreamFormat(Strings: TStrings);
@@ -1886,7 +1911,8 @@ const
     dtBlob,       //atReferences
     dtDate,       //atDate
     dtTime,       //atTime
-    dtEnum);      //atEnum
+    dtEnum,       //atEnum
+    dtTimeStamp); //atTimeStamp
 
   DataTypesXML: array[TInstantAttributeType] of TInstantDataType = (
     dtString,     //atUnknown
@@ -1905,7 +1931,8 @@ const
     dtMemo,       //atReferences
     dtDate,       //atDate
     dtTime,       //atTime
-    dtEnum);      //atEnum
+    dtEnum,       //atEnum
+    dtTimeStamp); //atTimeStamp
 begin
   if BlobStreamFormat = sfBinary then
     Result := DataTypesBinary[AttributeType]
@@ -1935,7 +1962,7 @@ begin
       else
         Result := ftMemo;
     end;
-    dtDateTime: Result := ftDateTime;
+    dtDateTime, dtTimeStamp: Result := ftDateTime;
     dtDate: Result := ftDate;
     dtTime: Result := ftTime;
     dtBlob: Result := ftBlob;
@@ -2054,8 +2081,20 @@ begin
       Exit;
     Inc(I);
     AttribName := InstantPartStr(Path, I, InstantDot);
-    if (AttribName <> '') and (Result is TInstantElement) then
-      AObject := TInstantElement(Result).Value;
+    if AttribName <> '' then
+    begin
+      // The path goes on: it can only go through an assigned object
+      // (otherwise the path has no attribute)
+      if Result is TInstantElement then
+        AObject := TInstantElement(Result).Value
+      else
+        AObject := nil;
+      if not Assigned(AObject) then
+      begin
+        Result := nil;
+        Exit;
+      end;
+    end;
   end;
 end;
 
@@ -2275,10 +2314,13 @@ begin
   if Source is TInstantObjectReference then
   begin
     LSource := TInstantObjectReference(Source);
+    // Assign the instance first: setting Instance would clear class and Id
+    // when the source is not loaded (lazy reference)
+    DoAssignInstance(LSource.FInstance, OwnsInstance);
+    // The source object data is owned by the source: it is not shared
+    FreeAndNil(FObjectData);
     FObjectClassName := LSource.FObjectClassName;
     FObjectId := LSource.FObjectId;
-    Instance := LSource.Instance;
-    FObjectData := LSource.FObjectData;
   end;
 end;
 
@@ -2322,7 +2364,9 @@ function TInstantObjectReference.Dereference(Connector: TInstantConnector;
 var
   Obj: TInstantObject;
 begin
-  if not Assigned(Instance) or (IsBroken and Retry) then
+  // Instance is nil also when the reference is broken: a broken reference
+  // is retrieved again only if Retry is True
+  if (not Assigned(Instance) and not IsBroken) or (IsBroken and Retry) then
   begin
     InstantCheckConnector(Connector);
     if HasReference then
@@ -2357,14 +2401,22 @@ begin
 end;
 
 procedure TInstantObjectReference.DestroyInstance;
+var
+  LInstance: TInstantObject;
 begin
   if HasInstance and FOwnsInstance then
   begin
+    // Clear the reference before releasing the instance: releasing it can
+    // destroy other objects (circular references) that reach this same
+    // reference again, that must not release the instance a second time
+    LInstance := FInstance;
+    FInstance := nil;
     if Assigned(FOwner) then
-      FInstance.RefByList.Remove(FOwner);
-    FInstance.Free;
-  end;
-  FInstance := nil;
+      LInstance.RefByList.Remove(FOwner);
+    LInstance.Free;
+  end
+  else
+    FInstance := nil;
 end;
 
 procedure TInstantObjectReference.DoAssignInstance(AInstance: TInstantObject;
@@ -2469,7 +2521,8 @@ begin
   Reader.ReadStr;
   FObjectClassName := Reader.ReadStr;
   FObjectId := Reader.ReadStr;
-  FObjectData := nil;
+  // The object data belonged to the previous reference
+  FreeAndNil(FObjectData);
 end;
 
 procedure TInstantObjectReference.ReferenceObject(const AObjectClassName,
@@ -2585,9 +2638,15 @@ end;
 
 function TInstantAttribute.ConversionError(
   E: Exception): EInstantConversionError;
+var
+  LMessage: string;
 begin
+  if Assigned(E) then
+    LMessage := E.Message
+  else
+    LMessage := '';
   Result := EInstantConversionError.CreateFmt(SAttributeConversionError,
-    [ClassName, Name, E.Message], E);
+    [ClassName, Name, LMessage], E);
 end;
 
 constructor TInstantAttribute.Create(AOwner: TInstantAbstractObject = nil;
@@ -3108,7 +3167,9 @@ begin
     except
       on E: Exception do
         raise ConversionError(E);
-    end;
+    end
+  else
+    FValue := 0;
 end;
 
 procedure TInstantFloat.ReadObject(Reader: TInstantReader);
@@ -3244,7 +3305,9 @@ begin
     except
       on E: Exception do
         raise ConversionError(E);
-    end;
+    end
+  else
+    FValue := 0;
 end;
 
 procedure TInstantCurrency.ReadObject(Reader: TInstantReader);
@@ -3421,7 +3484,8 @@ end;
 
 procedure TInstantBoolean.SetAsInteger(AValue: Integer);
 begin
-  Value := Boolean(AValue);
+  // Canonical Boolean (Boolean(2) would have Ord = 2)
+  Value := AValue <> 0;
 end;
 
 procedure TInstantBoolean.SetAsString(const AValue: string);
@@ -3774,6 +3838,13 @@ begin
   Value := TimeOf(AValue);
 end;
 
+{ TInstantTimeStamp }
+
+class function TInstantTimeStamp.AttributeType: TInstantAttributeType;
+begin
+  Result := atTimeStamp;
+end;
+
 { TInstantBlob }
 
 procedure TInstantBlob.Assign(Source: TPersistent);
@@ -3837,22 +3908,13 @@ end;
 function TInstantBlob.GetValue: string;
 var
   LAnsiValue: AnsiString;
-  LValue: String;
 begin
+  // Default Blob streaming is not based on UseUnicode setting (see SetValue)
   if Size > 0 then
   begin
-    if not UseUnicode then
-    begin
-      SetLength(LAnsiValue, Size div SizeOf(AnsiChar));
-      Read(LAnsiValue[1], 0, Size);
-      Result := string(LAnsiValue);
-    end
-    else
-    begin
-      SetLength(LValue, Size div SizeOf(Char));
-      Read(LValue[1], 0, Size);
-      Result := LValue;
-    end;
+    SetLength(LAnsiValue, Size);
+    Read(LAnsiValue[1], 0, Size);
+    Result := string(LAnsiValue);
   end
   else
     Result := '';
@@ -4016,7 +4078,9 @@ function TInstantBlob.WriteBuffer(const Buffer; Position,
   Count: Integer): Integer;
 begin
   Result := Write(Buffer, Position, Count);
-  IsChanged := Result > 0;
+  // Writing the same data (Result = 0) must not reset a previous change
+  if Result > 0 then
+    IsChanged := True;
 end;
 
 procedure TInstantBlob.WriteObject(Writer: TInstantWriter);
@@ -4130,6 +4194,33 @@ procedure TInstantMemo.ReadObject(Reader: TInstantReader);
 begin
   ReadName(Reader);
   Value := Reader.ReadString;
+end;
+
+function TInstantMemo.GetValue: string;
+var
+  LAnsiValue: AnsiString;
+  LLength: Integer;
+begin
+  // Text streaming depends on UseUnicode (symmetric with SetValue)
+  if Size > 0 then
+  begin
+    if not UseUnicode then
+    begin
+      SetLength(LAnsiValue, Size);
+      Read(LAnsiValue[1], 0, Size);
+      Result := string(LAnsiValue);
+    end
+    else
+    begin
+      // Only whole characters are read (an odd size must not overrun)
+      LLength := Size div SizeOf(Char);
+      SetLength(Result, LLength);
+      if LLength > 0 then
+        Read(Result[1], 0, LLength * SizeOf(Char));
+    end;
+  end
+  else
+    Result := '';
 end;
 
 procedure TInstantMemo.SetValue(const AValue: string);
@@ -4483,22 +4574,31 @@ end;
 { TInstantReference }
 
 procedure TInstantReference.Assign(Source: TPersistent);
+var
+  LSource: TInstantReference;
+  LClone: TInstantObject;
 begin
   if Source is TInstantReference then
   begin
-    with TInstantReference(Source) do
+    LSource := TInstantReference(Source);
+    // cross-connector object assignment must be supported for InstantPump:
+    // compare the actual connectors (FConnector is usually nil).
+    if Self.Connector <> LSource.Connector then
     begin
-      // cross-connector object assignment must be supported for InstantPump.
-      if (Self.FConnector <> FConnector) then
+      if Assigned(LSource.Value) then
       begin
-        if Assigned(Value) then
-          Self.Value := Value.Clone(Self.Connector)
-        else
-          Self.Value := nil;  
+        LClone := LSource.Value.Clone(Self.Connector);
+        try
+          Self.Value := LClone;
+        finally
+          LClone.Free; // the reference now holds its own reference
+        end;
       end
       else
-        Self.Value := Value;
-    end;
+        Self.Value := nil;
+    end
+    else
+      Self.Value := LSource.Value;
   end;
 end;
 
@@ -4564,8 +4664,10 @@ begin
     if DefaultObjectId = '' then
       Result := ObjectClassName = ''
     else
-      Result := (ObjectClass = RequiredClass) and
-        (ObjectId = DefaultObjectId)
+      // An empty reference is not the default one (and ObjectClass would
+      // raise "class not registered" for an empty class name)
+      Result := (ObjectClassName <> '') and
+        (ObjectClass = RequiredClass) and (ObjectId = DefaultObjectId)
   end else
     Result := ObjectClassName = '';
 end;
@@ -4724,12 +4826,26 @@ begin
 end;
 
 procedure TInstantReference.SetValue(AValue: TInstantObject);
+var
+  LOwner: TInstantObject;
 begin
   if SameInstance(AValue) then
     Exit;
-  inherited;
-  Instance := AValue;
-  Changed;
+  // Releasing the old value can release the owner of this attribute too
+  // (e.g. Person.Employer := nil when Person and Company are referenced only
+  // by each other): keep the owner alive until this method has finished,
+  // it will be destroyed at the end if nobody else references it
+  LOwner := Owner;
+  if Assigned(LOwner) then
+    LOwner.AddRef;
+  try
+    inherited;
+    Instance := AValue;
+    Changed;
+  finally
+    if Assigned(LOwner) then
+      LOwner.Free;
+  end;
 end;
 
 procedure TInstantReference.ValidateObject(AObject: TInstantObject);
@@ -5303,7 +5419,8 @@ begin
       Result := Ref.Dereference(Connector)
     else
       Result := Ref.Instance;
-    if not Result.IsOwned then
+    // Result is nil if the part no longer exists in the storage
+    if Assigned(Result) and not Result.IsOwned then
       SetOwnerContext(Result);
   end;
 end;
@@ -5385,7 +5502,17 @@ begin
     SetOwnerContext(AValue);
   end
   else
+  begin
+    ClearOwnerContext(ObjectReferences[Index].Instance);
+    // The reference adds its own reference to AValue: transfer the
+    // ownership as InternalAdd does
     ObjectReferences[Index].Instance := AValue;
+    if Assigned(AValue) then
+    begin
+      AValue.Free;
+      SetOwnerContext(AValue);
+    end;
+  end;
 end;
 
 procedure TInstantParts.ReadObject(Reader: TInstantReader);
@@ -5462,6 +5589,7 @@ end;
 procedure TInstantReferences.Assign(Source: TPersistent);
 var
   I: Integer;
+  LClone: TInstantObject;
 begin
   inherited;
   if Source is TInstantReferences then
@@ -5473,7 +5601,14 @@ begin
       begin
         // cross-connector object assignment must be supported for InstantPump.
         if Connector <> Self.Connector then
-          Self.Add(Items[I].Clone(Self.Connector))
+        begin
+          LClone := Items[I].Clone(Self.Connector);
+          try
+            Self.Add(LClone);
+          finally
+            LClone.Free; // the list now holds its own reference
+          end;
+        end
         else
           Self.Add(Items[I]);
       end;
@@ -5601,7 +5736,14 @@ end;
 function TInstantReferences.InternalIndexOfInstance(
   Instance: Pointer): Integer;
 begin
-  Result := ObjectReferenceList.IndexOf(TInstantObject(Instance));
+  // Compare the pointers only (like TInstantParts): a reference not loaded
+  // with the same class and Id is not this instance, and Instance may be a
+  // dangling pointer (e.g. from a bookmark) that must not be dereferenced
+  for Result := 0 to Pred(ObjectReferenceList.Count) do
+    if ObjectReferenceList.RefItems[Result].HasInstance and
+      (Pointer(ObjectReferenceList.RefItems[Result].Instance) = Instance) then
+      Exit;
+  Result := -1;
 end;
 
 procedure TInstantReferences.InternalInsert(Index: Integer;
@@ -6047,7 +6189,7 @@ class procedure TInstantObject.ConvertToBinary(Converter: TInstantTextToBinaryCo
           Writer.WriteBoolean(SameText(Processor.ReadData, InstantTrueString));
         atString, atMemo:
           Writer.WriteString(Processor.ReadData);
-        atDateTime, atDate, atTime:
+        atDateTime, atDate, atTime, atTimeStamp:
           Writer.WriteDate(InstantStrToDateTime(Processor.ReadData));
         atBlob, atGraphic:
           begin
@@ -6634,23 +6776,37 @@ begin
   DestroyInternalFields;
 end;
 
+threadvar
+  // Objects already visited by the outermost ForEachAttribute call
+  ForEachAttributeVisited: TList;
+
 procedure TInstantObject.ForEachAttribute(Proc: TInstantAttributeProc);
 var
   LAttribute: TInstantAttribute;
   I, J: Integer;
-  LMetadata: TInstantClassMetadata;
+  LMap: TInstantAttributeMap;
   LAttributeMetaData: TInstantAttributeMetadata;
   LContainer: TInstantContainer;
   LElement: TInstantElement;
   LObject: TInstantObject;
+  LOwnsVisited: Boolean;
 begin
   if not Assigned(Proc) then
     Exit;
-  LMetadata := Metadata;
-  //Ciclo su tutti gli attributi dell'oggetto
-  for I := 0 to LMetadata.AttributeMetadatas.Count - 1 do
+  // Each object is visited once: circular references (e.g. A.References
+  // contains B and B.References contains A) would recurse forever
+  LOwnsVisited := not Assigned(ForEachAttributeVisited);
+  if LOwnsVisited then
+    ForEachAttributeVisited := TList.Create
+  else if ForEachAttributeVisited.IndexOf(Self) >= 0 then
+    Exit;
+  try
+  ForEachAttributeVisited.Add(Self);
+  // All the attributes of the object, inherited ones included
+  LMap := Metadata.MemberMap;
+  for I := 0 to LMap.Count - 1 do
   begin
-    LAttributeMetaData := LMetadata.AttributeMetadatas.Items[I];
+    LAttributeMetaData := LMap.Items[I];
     LAttribute := Self.FindAttribute(LAttributeMetaData.Name);
     if Assigned(LAttribute) then
     begin
@@ -6691,6 +6847,10 @@ begin
         end;
       end;
     end;
+  end;
+  finally
+    if LOwnsVisited then
+      FreeAndNil(ForEachAttributeVisited);
   end;
 end;
 
@@ -7192,28 +7352,42 @@ var
   Store: TInstantObjectStore;
   Enumerator: TInstantCacheEnumerator;
   Node: TInstantCacheNode;
+  Objects: TList;
 begin
   InstantCheckConnector(AConnector);
   Store := AConnector.EnsureObjectStore(Self);
-  Enumerator := TInstantCacheEnumerator.Create(Store.FCache);
+  // Refresh may remove objects from the cache (e.g. deleted from the
+  // database), so the cache is not enumerated while refreshing: the cached
+  // objects are first collected (and kept alive) in a separate list.
+  Objects := TList.Create;
   try
+    Enumerator := TInstantCacheEnumerator.Create(Store.FCache);
+    try
+      Node := Enumerator.Next;
+      while Assigned(Node) do
+      begin
+        Node.Item.AddRef;
+        Objects.Add(Node.Item);
+        Node := Enumerator.Next;
+      end;
+    finally
+      Enumerator.Free;
+    end;
     Continue := True;
-    I := 0;
-    Node := Enumerator.Next;
-    while Assigned(Node) do
+    for I := 0 to Pred(Objects.Count) do
     begin
-      Node.Item.Refresh;
+      TInstantObject(Objects[I]).Refresh;
       if Assigned(Progress) then
       begin
-        Inc(I);
-        Progress(Store, (I + 1) * 100 div Store.Count, Continue);
+        Progress(Store, Succ(I) * 100 div Objects.Count, Continue);
         if not Continue then
           Break;
       end;
-      Node := Enumerator.Next;
     end;
   finally
-    Enumerator.Free;
+    for I := 0 to Pred(Objects.Count) do
+      TInstantObject(Objects[I]).Free; // releases the reference added above
+    Objects.Free;
   end;
 end;
 
@@ -7244,13 +7418,16 @@ begin
     Exit;
   if (FSaveStateLevel = 1) and not IsAbandoned then
     try
-      vInCache := ObjectStore.Find(Self.PersistentId) = Self;
+      vInCache := (Self.PersistentId <> '') and
+        (ObjectStore.Find(Self.PersistentId) = Self);
       if vInCache then
       begin
         ObjectStore.RemoveFromCache(Self);
       end;
       State.Assign(SavedState);
-      if vInCache and IsPersistent then
+      // A restored persistent object must be cached again, also when it was
+      // not in cache before the restore (e.g. rollback of a Dispose)
+      if IsPersistent and (ObjectStore.Find(PersistentId) = nil) then
         ObjectStore.AddToCache(Self);
     except
       on E: Exception do
@@ -7289,11 +7466,14 @@ begin
   Instance := ObjectStore.Find(AObjectId);
   if Assigned(Instance) then
   begin
+    // Refresh the cached object before replacing Self: if Refresh raises,
+    // the constructor cleanup destroys this (new, valid) instance and not the
+    // freed memory or the cached object
+    if ARefresh then
+      Instance.Refresh;
     inherited FreeInstance;
     Self := Instance;
     AddRef;
-    if ARefresh then
-      Refresh;
     {$IFDEF WINLINUX64}AValidObject := True;{$ENDIF WINLINUX64}
   end
   else
@@ -7360,7 +7540,9 @@ end;
 
 procedure TInstantObject.SaveState;
 begin
-  if State.PersistentId = '' then
+  // Inside a transaction the state of new objects is saved too, so that a
+  // rollback makes them non-persistent again (and removes them from cache).
+  if (State.PersistentId = '') and not Connector.InTransaction then
     Exit;
   if FSaveStateLevel = 0 then
     try
@@ -7853,7 +8035,9 @@ var
   ANode, Delete, Child: TInstantCacheNode;
 begin
   ANode := FindNode(AObject.PersistentId);
-  if ANode = Leaf then
+  // Remove only the node of this instance (another instance with the same
+  // Id may be the cached one)
+  if (ANode = Leaf) or (ANode.Item <> AObject) then
     Exit;
 
   if (ANode.Left = Leaf) or (ANode.Right = Leaf) then
@@ -8207,7 +8391,7 @@ end;
 procedure TInstantObjectStores.SetItems(Index: Integer;
   Value: TInstantObjectStore);
 begin
-  Items[Index] := Value;
+  inherited Items[Index] := Value;
 end;
 
 { TInstantQuery }
@@ -9281,14 +9465,36 @@ procedure TInstantConnector.CommitTransaction;
 begin
   if not InTransaction then
     Exit;
-  Dec(FTransactionLevel);
-  if FTransactionLevel = 0 then
+  if FTransactionLevel > 1 then
+  begin
+    Dec(FTransactionLevel);
+    Exit;
+  end;
+  // Outermost transaction: the level is decremented only after the commit
+  // outcome is known. If the commit fails, the backend transaction is rolled
+  // back and the transacted objects are restored, then the error is raised.
+  try
+    InternalCommitTransaction;
+  except
+    FTransactionLevel := 0;
     try
-      InternalCommitTransaction;
-      ApplyTransactedObjectStates;
+      try
+        InternalRollbackTransaction;
+      except
+        // Keep the original commit error
+      end;
+      RestoreTransactedObjectStates;
     finally
       ClearTransactedObjects;
     end;
+    raise;
+  end;
+  FTransactionLevel := 0;
+  try
+    ApplyTransactedObjectStates;
+  finally
+    ClearTransactedObjects;
+  end;
 end;
 
 procedure TInstantConnector.Connect;

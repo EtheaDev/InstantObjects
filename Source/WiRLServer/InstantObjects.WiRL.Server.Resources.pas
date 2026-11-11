@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with WiRL REST Library
  *   Server.Resources
  *)

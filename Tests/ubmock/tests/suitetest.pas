@@ -1,4 +1,4 @@
-{
+﻿{
     $Id: suitetest.pas,v 1.1 2005/02/11 22:12:05 decko Exp $
     Copyright (c) 2004, 2005 by Dean Zobec
     

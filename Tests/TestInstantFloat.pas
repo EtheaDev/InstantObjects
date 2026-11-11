@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantFloat
  *)
@@ -154,9 +154,11 @@ end;
 procedure TestTInstantFloat.TestReset;
 begin
   AssertNotNull(FInstantFloat.Metadata);
-  // Metadata.DefaultValue is '';
-  FInstantFloat.Reset;
+  // Metadata.DefaultValue is '': Reset must clear the value to 0
+  // (consistent with TInstantInteger), not keep the previous 1.3.
   AssertEquals(1.3, FInstantFloat.Value);
+  FInstantFloat.Reset;
+  AssertEquals(0.0, FInstantFloat.Value);
 
   FInstantFloat.Metadata.DefaultValue := '15' +
     FormatSettings.DecimalSeparator + '7';

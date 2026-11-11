@@ -1,0 +1,108 @@
+# DPM package spec file (https://delphi.dev)
+# The version and the commit are written by _sync\sync_project.py at every release.
+# The packages are the ones the Setup installs (Source\PackageGroups): the core, the catalogs and the
+# ADO, dbExpress, XML and FireDAC brokers, with their design-time packages. The IBX and JSON brokers
+# are not part of the Setup and are not here. Neon (JSON serialization) is optional: it is used only
+# when DELPHI_NEON is defined in InstantDefines.inc.
+min dpm client version: 1.0.0
+metadata:
+  id: EtheaDev.InstantObjects
+  version: 4.4.0
+  description: 'InstantObjects: object-oriented framework to build business applications with persistent objects (model, IQL queries, Model Explorer) on many databases: FireDAC, ADO, dbExpress and XML.'
+  authors:
+    - Carlo Barazzetta
+  projectUrl: https://github.com/EtheaDev/InstantObjects
+  repositoryUrl: https://github.com/EtheaDev/InstantObjects
+  repositoryCommit: '#HASH#'
+  license: MPL-2.0
+  copyright: Ethea S.r.l., Seleqt and the InstantObjects contributors
+  tags:
+    - vcl
+    - instantobjects
+    - persistence
+    - database
+    - orm
+    - framework
+  frameworks:
+    - VCL
+  readme: README.md
+variables:
+  packagesource: D$compilermajornoprefix$
+targetPlatforms:
+  - compiler from: delphixe6
+    compiler to: delphixe8
+    platforms:
+      - win32
+      - win64
+  - compiler: delphi10.1
+    platforms:
+      - win32
+      - win64
+    variables:
+      packagesource: D10_1
+  - compiler: delphi10.2
+    platforms:
+      - win32
+      - win64
+    variables:
+      packagesource: D10_2
+  - compiler: delphi10.3
+    platforms:
+      - win32
+      - win64
+    variables:
+      packagesource: D10_3
+  - compiler: delphi10.4
+    platforms:
+      - win32
+      - win64
+    variables:
+      packagesource: D10_4
+  - compiler from: delphi11.0
+    compiler to: delphi13.0
+    platforms:
+      - win32
+      - win64
+templates:
+  - name: default
+    source:
+      - src: /Source/InstantDefines.inc
+      - src: /Source/Core/*.pas
+      - src: /Source/Core/*.dfm
+        copyToLib: true
+      - src: /Source/Core/*.res
+        copyToLib: true
+      - src: /Source/Core/*.dcr
+      - src: /Source/Design/*.pas
+      - src: /Source/Design/*.dfm
+        copyToLib: true
+      - src: /Source/Design/*.res
+        copyToLib: true
+      - src: /Source/Brokers/*/*.pas
+      - src: /Source/Brokers/*/*.dfm
+        copyToLib: true
+      - src: /Source/Brokers/*/*.dcr
+      - src: /Source/Catalogs/*/*.pas
+      - src: /Source/Core/$packagesource$/*.dpk
+      - src: /Source/Core/$packagesource$/*.dproj
+      - src: /Source/Design/$packagesource$/*.dpk
+      - src: /Source/Design/$packagesource$/*.dproj
+      - src: /Source/Brokers/*/$packagesource$/*.dpk
+      - src: /Source/Brokers/*/$packagesource$/*.dproj
+      - src: /Source/Catalogs/*/$packagesource$/*.dpk
+      - src: /Source/Catalogs/*/$packagesource$/*.dproj
+    build:
+      - project: /Source/Core/$packagesource$/IOCore_4.dproj
+      - project: /Source/Catalogs/IBFb/$packagesource$/IOIBFbCatalog_4.dproj
+      - project: /Source/Catalogs/MSSql/$packagesource$/IOMSSqlCatalog_4.dproj
+      - project: /Source/Catalogs/MySQL/$packagesource$/IOMySQLCatalog_4.dproj
+      - project: /Source/Brokers/ADO/$packagesource$/IOADO_4.dproj
+      - project: /Source/Brokers/DBX/$packagesource$/IODBX_4.dproj
+      - project: /Source/Brokers/XML/$packagesource$/IOXML_4.dproj
+      - project: /Source/Brokers/FireDAC/$packagesource$/IOFireDAC_4.dproj
+    design:
+      - project: /Source/Design/$packagesource$/DclIOCore_4.dproj
+      - project: /Source/Brokers/ADO/$packagesource$/DclIOADO_4.dproj
+      - project: /Source/Brokers/DBX/$packagesource$/DclIODBX_4.dproj
+      - project: /Source/Brokers/XML/$packagesource$/DclIOXML_4.dproj
+      - project: /Source/Brokers/FireDAC/$packagesource$/DclIOFireDAC_4.dproj

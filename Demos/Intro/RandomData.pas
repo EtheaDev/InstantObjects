@@ -1,4 +1,4 @@
-unit RandomData;
+﻿unit RandomData;
 
 interface
 

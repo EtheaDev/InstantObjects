@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects DBEvolver Support
  *   MS-SQL Catalog
  *)
@@ -171,8 +171,10 @@ begin
           FieldMetadata := TableMetadata.FieldMetadatas.Add;
           FieldMetadata.Name := Fields.FieldByName('COLUMN_NAME').AsString;
           FieldMetadata.DataType := FieldDataType;
+          // ADO and DBX brokers store also Date, Time and TimeStamp
+          // attributes in DATETIME columns
           if FieldDataType = dtDateTime then
-            FieldMetadata.AlternateDataTypes := [dtDate, dtTime];
+            FieldMetadata.AlternateDataTypes := [dtDate, dtTime, dtTimeStamp];
           FieldMetadata.Options := [];
           if Fields.FieldByName('COLUMN_NULLABLE').AsInteger <> 1 then
             FieldMetadata.Options := FieldMetadata.Options + [foRequired];
@@ -239,7 +241,8 @@ begin
     DataType := dtString
   else if SameText(ColumnType, 'text') then
     DataType := dtMemo
-  else if SameText(ColumnType, 'datetime') then
+  else if SameText(ColumnType, 'datetime') or
+    SameText(ColumnType, 'datetime2') then
     DataType := dtDateTime
   else if SameText(ColumnType, 'image') then
     DataType := dtBlob

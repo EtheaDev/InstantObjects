@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantBoolean
  *)
@@ -65,6 +65,8 @@ Type
     procedure TestAsObject;
     procedure TestAssign;
     procedure TestAsString;
+    procedure TestAsStringInvalid;
+    procedure TestAsIntegerNonCanonical;
     procedure TestAsVariant;
     procedure TestDisplayText;
     procedure TestIsDefault;
@@ -201,6 +203,34 @@ begin
   FInstantBoolean.AsString := InstantTrueString;
   AssertTrue(FInstantBoolean.Value);
   AssertTrue(SameText(InstantTrueString, FInstantBoolean.AsString));
+end;
+
+procedure TestTInstantBoolean.TestAsStringInvalid;
+var
+  LRaised: string;
+begin
+  // An invalid boolean string must raise EInstantConversionError
+  // (not an Access Violation from ConversionError(nil)).
+  LRaised := '';
+  try
+    FInstantBoolean.AsString := 'NotABoolean';
+  except
+    on E: Exception do
+      LRaised := E.ClassName;
+  end;
+  AssertEquals('Exception class', EInstantConversionError.ClassName, LRaised);
+end;
+
+procedure TestTInstantBoolean.TestAsIntegerNonCanonical;
+begin
+  // Any non-zero integer must be stored as the canonical True (Ord = 1),
+  // otherwise comparisons with True and IsDefault give wrong results.
+  FInstantBoolean.AsInteger := 2;
+  AssertEquals('Ord(Value) after AsInteger := 2', 1, Ord(FInstantBoolean.Value));
+  FInstantBoolean.AsFloat := 3.0;
+  AssertEquals('Ord(Value) after AsFloat := 3.0', 1, Ord(FInstantBoolean.Value));
+  FInstantBoolean.AsInteger := 0;
+  AssertEquals('Ord(Value) after AsInteger := 0', 0, Ord(FInstantBoolean.Value));
 end;
 
 procedure TestTInstantBoolean.TestAsVariant;

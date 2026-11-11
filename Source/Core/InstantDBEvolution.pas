@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Database evolution classes
  *)
@@ -134,6 +134,22 @@ begin
         CommandSequence.SourceScheme.FindTableMetadata(AnsiUpperCase(TargetTableMetadata.Name));
       if Assigned(SourceTableMetadata) then
       begin
+        if ReadIndexInfoSupported then
+        begin
+          // Drop deleted indexes first: many DBMS refuse to alter or drop
+          // a column that is part of an index
+          for iIndex := 0 to SourceTableMetadata.IndexMetadataCount - 1 do
+          begin
+            SourceIndexMetadata := SourceTableMetadata.IndexMetadatas[iIndex];
+            if not (ixPrimary in SourceIndexMetadata.Options) then
+            begin
+              { TODO : This only works for case-insensitive object names! }
+              TargetIndexMetadata := TargetTableMetadata.FindIndexMetadata(AnsiUpperCase(SourceIndexMetadata.Name));
+              if not Assigned(TargetIndexMetadata) then
+                AppendDropIndexCommand(CommandSequence, SourceIndexMetadata);
+            end;
+          end;
+        end;
         if ReadColumnInfoSupported then
         begin
           // Add missing fields and alter modified fields
@@ -172,18 +188,6 @@ begin
                 AppendAddIndexCommand(CommandSequence, TargetIndexMetadata);
             end;
           end;
-          // Drop deleted indexes
-          for iIndex := 0 to SourceTableMetadata.IndexMetadataCount - 1 do
-          begin
-            SourceIndexMetadata := SourceTableMetadata.IndexMetadatas[iIndex];
-            if not (ixPrimary in SourceIndexMetadata.Options) then
-            begin
-              { TODO : This only works for case-insensitive object names! }
-              TargetIndexMetadata := TargetTableMetadata.FindIndexMetadata(AnsiUpperCase(SourceIndexMetadata.Name));
-              if not Assigned(TargetIndexMetadata) then
-                AppendDropIndexCommand(CommandSequence, SourceIndexMetadata);
-            end;
-          end;
         end;
         if ReadColumnInfoSupported then
         begin
@@ -199,7 +203,18 @@ begin
         end;
       end
       else
+      begin
+        // New table: create it with its secondary indexes, like
+        // TInstantDBBuilder (CREATE TABLE creates the primary key only)
         AppendAddTableCommand(CommandSequence, TargetTableMetadata);
+        if ReadIndexInfoSupported then
+          for iIndex := 0 to TargetTableMetadata.IndexMetadataCount - 1 do
+          begin
+            TargetIndexMetadata := TargetTableMetadata.IndexMetadatas[iIndex];
+            if not (ixPrimary in TargetIndexMetadata.Options) then
+              AppendAddIndexCommand(CommandSequence, TargetIndexMetadata);
+          end;
+      end;
     end;
     // Drop deleted tables.
     for iTable := 0 to CommandSequence.SourceScheme.TableMetadataCount - 1 do

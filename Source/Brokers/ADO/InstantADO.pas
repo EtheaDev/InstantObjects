@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   ADO Support
  *)
@@ -376,7 +376,8 @@ procedure TInstantADOConnector.BuildDatabaseADOX(Scheme: TInstantScheme);
       (adLongVarBinary, adLongVarBinary, adLongVarBinary, adVarBinary,   adLongVarBinary, adLongVarBinary), // dtBlob
       (adDate,          adDate,          adDBTimeStamp,   adDBTimeStamp, adDate,          adDate),          // dtDate
       (adDate,          adDate,          adDBTimeStamp,   adDBTimeStamp, adDate,          adDate),          // dtTime
-      (adInteger,       adInteger,       adInteger,       adNumeric,     adInteger,       adInteger)        // dtEnum
+      (adInteger,       adInteger,       adInteger,       adNumeric,     adInteger,       adInteger),       // dtEnum
+      (adDate,          adDate,          adDBTimeStamp,   adDBTimeStamp, adDate,          adDate)           // dtTimeStamp
     );
   var
     Column: _Column;
@@ -495,7 +496,8 @@ procedure TInstantADOConnector.BuildDatabaseSQL(Scheme: TInstantScheme);
         'BLOB',
         'DATE',
         'TIME',
-        'INTEGER'
+        'INTEGER',
+        'DATETIME'
       );
     begin
       Result := Types[DataType];
@@ -515,7 +517,7 @@ procedure TInstantADOConnector.BuildDatabaseSQL(Scheme: TInstantScheme);
               Result := 'TEXT';
             dtBlob:
               Result := 'IMAGE';
-            dtDate, dtDateTime:
+            dtDate, dtDateTime, dtTimeStamp:
               Result := 'DATETIME';
           end;
         ptOracle:
@@ -524,7 +526,7 @@ procedure TInstantADOConnector.BuildDatabaseSQL(Scheme: TInstantScheme);
               Result := 'CHAR(1)';
             dtCurrency:
               Result := 'DECIMAL(14,4)';
-            dtDateTime, dtDate, dtTime:
+            dtDateTime, dtDate, dtTime, dtTimeStamp:
               Result := 'DATE';
             dtBlob:
               Result := 'BLOB';
@@ -535,7 +537,7 @@ procedure TInstantADOConnector.BuildDatabaseSQL(Scheme: TInstantScheme);
           case DataType of
             dtCurrency:
               Result := 'DECIMAL(14,4)';
-            dtDateTime, dtDate, dtTime:
+            dtDateTime, dtDate, dtTime, dtTimeStamp:
               Result := 'TIMESTAMP';
             dtBlob:
               Result := 'BLOB (1000 K)';
@@ -1166,7 +1168,8 @@ const
     'IMAGE',
     'DATETIME',
     'DATETIME',
-    'INTEGER');
+    'INTEGER',
+    'DATETIME');
 begin
   Result := Types[DataType];
   if (DataType = dtString) and (Size > 0) then

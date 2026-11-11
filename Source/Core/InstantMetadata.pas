@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Metadata Classes
  *)
@@ -615,7 +615,8 @@ const
     nil, TInstantInteger, TInstantFloat, TInstantCurrency, TInstantBoolean,
     TInstantString, TInstantDateTime, TInstantBlob, TInstantMemo,
     TInstantGraphic, TInstantPart, TInstantReference, TInstantParts,
-    TInstantReferences, TInstantDate, TInstantTime, TInstantEnum);
+    TInstantReferences, TInstantDate, TInstantTime, TInstantEnum,
+    TInstantTimeStamp);
 
 { TInstantMetadata }
 
@@ -1809,8 +1810,11 @@ begin
     FStorageKind := LSource.StorageKind;
     FExternalStorageName := LSource.ExternalStorageName;
     FForeignKeyFields := LSource.FForeignKeyFields;
-    FValidCharsString := LSource.ValidCharsString;
     FEnumName := LSource.EnumName;
+    // The validator depends on the metadata (valid chars, required...):
+    // it is recreated on demand
+    FreeValidator;
+    FValidCharsString := LSource.ValidCharsString;
   end;
 end;
 

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   IDE Model Expert for D7+
  *)

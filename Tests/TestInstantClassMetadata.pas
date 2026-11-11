@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantClassMetadata
  *)
@@ -56,6 +56,7 @@ type
   published
     [Test]
     procedure TestAssign;
+    procedure TestAssignKeepsAttributeOwner;
     procedure TestAttributeMetadatas;
     procedure TestCollection;
     procedure TestFindInstantAttributeMetadata;
@@ -128,6 +129,28 @@ begin
     vStr := GetEnumName(TypeInfo(TInstantPersistence),
       Ord(vDest.Persistence));
     AssertEquals('peStored', vStr);
+  finally
+    vSource.Free;
+    vDest.Free;
+  end;
+end;
+
+procedure TestTInstantClassMetadata.TestAssignKeepsAttributeOwner;
+var
+  vDest, vSource: TInstantClassMetadata;
+begin
+  // After Assign, the destination's owned collections must still be owned
+  // by the destination, not by the source (that may be freed afterwards).
+  vSource := TInstantClassMetadata.Create(nil);
+  vDest := TInstantClassMetadata.Create(nil);
+  try
+    vSource.Name := 'TSource';
+    vDest.Name := 'TDest';
+    vSource.AttributeMetadatas.Add.Name := 'Attr1';
+    vDest.Assign(vSource);
+    AssertEquals(1, vDest.AttributeMetadatas.Count);
+    AssertSame(vDest, vDest.AttributeMetadatas.Owner);
+    AssertSame(vDest, vDest.AttributeMetadatas[0].ClassMetadata);
   finally
     vSource.Free;
     vDest.Free;

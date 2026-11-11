@@ -1,4 +1,4 @@
-(*
+Ôªø(*
  *   InstantObject with MARS Curiosity REST Library
  *   Server.Resources.Base
  *)
@@ -36,17 +36,17 @@ resourcestring
   EMPTY_CLASSNAME = 'ClassName vuoto';
   WRONG_CLASSNAME = 'ClassName "%s" non corretta';
   MISSED_OBJECT_IN_BODY = 'Nessun oggetto presente nel Body della Request';
-  OBJECT_ALREADY_EXISTS = 'L''oggetto Class: "%s" e Id: "%s" esiste gi‡';
+  OBJECT_ALREADY_EXISTS = 'L''oggetto Class: "%s" e Id: "%s" esiste gi√†';
   OBJECT_OF_TYPE_NOT_FOUND = 'Oggetto "%s" di tipo "%s" non trovato';
   OBJECT_NOT_FOUND = 'Oggetto Classe:"%s" e Id:"%s" non trovato';
   CLASS_NOT_FOUND = 'Classe "%s" non trovata';
-  INVALID_CLASS = '"%s" non Ë un ClassName valido';
+  INVALID_CLASS = '"%s" non √® un ClassName valido';
   INCOMPATIBLE_IOCLASS = 'InstantObject Class %s incompatibile';
-  IP_ADDR_NOT_WELLFORMED = 'L''indirizzo IP "%s" non Ë formattato correttamente';
-  FIELD_NOT_SPECIFIED = 'Il campo "%s" non Ë stato specificato';
-  FIELD_VALUE_TOO_LONG = 'Valore "%s" pi˘ lungo di %d caratteri ammessi';
-  WRONG_NUMBER_FIELD = 'Il campo "%s" non Ë un numero';
-  WRONG_INTEGER_FIELD = 'Il campo "%s" non Ë un numero intero';
+  IP_ADDR_NOT_WELLFORMED = 'L''indirizzo IP "%s" non √® formattato correttamente';
+  FIELD_NOT_SPECIFIED = 'Il campo "%s" non √® stato specificato';
+  FIELD_VALUE_TOO_LONG = 'Valore "%s" pi√π lungo di %d caratteri ammessi';
+  WRONG_NUMBER_FIELD = 'Il campo "%s" non √® un numero';
+  WRONG_INTEGER_FIELD = 'Il campo "%s" non √® un numero intero';
   WRONG_AUTH = 'UserName o Password errati';
   CONNECT_OK = 'Connesso con successo!';
   CONNECT_KO = 'Errore: Impossibile connetteri al Database: "%s"';
@@ -61,13 +61,13 @@ resourcestring
   PWD_MUST_CONTAIN_NUM_CHAR = 'La password deve contenere almeno un carattere numerico';
   PWD_MUST_CONTAIN_SPECIAL_CHAR = 'La password deve contenere almeno uno tra questi caratteri speciali: !,#,%,&,*,@';
 
-  sPortInUse = '- Errore: Porta %s gi‡ in uso';
+  sPortInUse = '- Errore: Porta %s gi√† in uso';
   sPortSet = '- Porta impostata su %s';
-  sServerRunning = '- Il Server Ë gi‡ in esecuzione';
+  sServerRunning = '- Il Server √® gi√† in esecuzione';
   sStartingServer = '- Avviamento HTTP Server sulla porta %d - HTTPS Server sulla porta %d';
   sStoppingServer = '- Arresto del Server';
   sServerStopped = '- Server arrestato';
-  sServerNotRunning = '- Il Server non Ë in esecuzione';
+  sServerNotRunning = '- Il Server non √® in esecuzione';
   sInvalidCommand = '- Errore: Comando non valido';
 {$ELSE}
   ID_DONT_MATCH_JSON = 'Object Id:"%s" don''t match Body.Id: "%s"';

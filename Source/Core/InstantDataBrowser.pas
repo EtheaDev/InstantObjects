@@ -1,4 +1,4 @@
-unit InstantDataBrowser;
+﻿unit InstantDataBrowser;
 
 {$IFDEF LINUX64}
 {$I '../InstantDefines.inc'}

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Broker and Connector Classes
  *)
@@ -669,6 +669,8 @@ type
     constructor Create(const AStatementDataSet: TDataSet);
     destructor Destroy; override;
     property StatementDataSet: TDataSet read FStatementDataSet;
+    // Number of callers that are using StatementDataSet
+    property DataSetRefCount: Integer read FDataSetRefCount;
     function AddDataSetRef: Integer;
     function ReleaseDataSetRef: Integer;
   end;
@@ -1183,6 +1185,16 @@ uses
   , InstantRtti
   ;
 
+// Id with which the object is stored in the database: it differs from Id if
+// the Id has been changed in memory and the object is not stored yet
+function InstantStoredId(AObject: TInstantObject): string;
+begin
+  if AObject.IsPersistent then
+    Result := AObject.PersistentId
+  else
+    Result := AObject.Id;
+end;
+
 {$IFDEF IO_STATEMENT_LOGGING}
 procedure InstantLogStatement(const Caption, AStatement: string;
   AParams: TParams = nil);
@@ -1586,7 +1598,7 @@ var
  
   function ConvertStr(const AStr: string ): Variant;
   begin
-    if AttributeMetadata.AttributeType = atDateTime then
+    if AttributeMetadata.AttributeType in [atDateTime, atTimeStamp] then
       Result := InstantStrToDateTime(AStr)
     else if AttributeMetadata.AttributeType = atDate then
       Result := InstantStrToDate(AStr)
@@ -1701,6 +1713,16 @@ begin
   if FStatementCacheCapacity <> 0 then
   begin
     CachedStatement := StatementCache.GetStatement(AStatement);
+    // GetStatement added a reference: more than one means that the cached
+    // dataset is still used by another caller (e.g. a nested retrieval with
+    // the same statement). It must not be closed/reopened under its feet: a
+    // new dataset, not cached, is used instead (ReleaseDataSet frees it).
+    if Assigned(CachedStatement) and (CachedStatement.DataSetRefCount > 1) then
+    begin
+      CachedStatement.ReleaseDataSetRef;
+      Result := CreateDataSet(AStatement, AParams, OnAssignParamValue);
+      Exit;
+    end;
     if Assigned(CachedStatement) then
     begin
       Result := TDataSet(CachedStatement.StatementDataSet);
@@ -1708,7 +1730,7 @@ begin
       // in which case we can reuse it unless it's parametric.
       if Result.Active then
       begin
-        if AParams.Count = 0 then
+        if not Assigned(AParams) or (AParams.Count = 0) then
           Result.First
         else
         begin
@@ -2235,7 +2257,7 @@ begin
         ClearBoolean(Attribute as TInstantBoolean);
       atString:
         ClearString(Attribute as TInstantString);
-      atDateTime:
+      atDateTime, atTimeStamp:
         ClearDateTime(Attribute as TInstantDateTime);
       atDate:
         ClearDate(Attribute as TInstantDate);
@@ -2616,7 +2638,7 @@ begin
         ReadBoolean(Attribute as TInstantBoolean);
       atString:
         ReadString(Attribute as TInstantString);
-      atDateTime:
+      atDateTime, atTimeStamp:
         ReadDateTime(Attribute as TInstantDateTime);
       atDate:
         ReadDate(Attribute as TInstantDate);
@@ -2876,7 +2898,7 @@ begin
         WriteBoolean(Attribute as TInstantBoolean);
       atString:
         WriteString(Attribute as TInstantString);
-      atDateTime:
+      atDateTime, atTimeStamp:
         WriteDateTime(Attribute as TInstantDateTime);
       atDate:
         WriteDate(Attribute as TInstantDate);
@@ -3311,7 +3333,7 @@ begin
       AddBlobAttributeParam;
     atBoolean:
       AddBooleanAttributeParam;
-    atDateTime:
+    atDateTime, atTimeStamp:
       AddDateTimeAttributeParam;
     atDate:
       AddDateAttributeParam;
@@ -3613,7 +3635,7 @@ var
              AttributeMetadata.FieldName + InstantIdFieldName,
              AttributeMetadata.ClassMetadata.TableName]);
           AddStringParam(SelectParams, InstantClassFieldName, AObject.ClassName, CLASSNAME_PARAM_SIZE);
-          AddIdParam(SelectParams, InstantIdFieldName, AObject.Id);
+          AddIdParam(SelectParams, InstantIdFieldName, InstantStoredId(AObject));
           DataSet := Broker.AcquireDataSet(SelectStatement, SelectParams);
           try
             DataSet.Open;
@@ -3825,7 +3847,7 @@ var
                  AttributeMetadata.FieldName + InstantIdFieldName,
                  AttributeMetadata.ClassMetadata.TableName]);
               AddStringParam(SelectParams, InstantClassFieldName, AObject.ClassName, CLASSNAME_PARAM_SIZE);
-              AddIdParam(SelectParams, InstantIdFieldName, AObject.Id);
+              AddIdParam(SelectParams, InstantIdFieldName, InstantStoredId(AObject));
               DataSet := Broker.AcquireDataSet(SelectStatement, SelectParams);
               try
                 DataSet.Open;
@@ -3880,7 +3902,8 @@ var
         { TODO : Attribute.Owner.IsPersistent is used (below) because Dispose
           doesn't change the state of changed attributes to IsChanged.
           Perhaps ObjStore.DisposeObject is the right place to fix (JM) }
-        if (Attribute.IsChanged or not Attribute.Owner.IsPersistent) and
+        if (Attribute.IsChanged or not Attribute.Owner.IsPersistent or
+            (AObject.Id <> AObject.PersistentId)) and
             (AttributeMetadata.StorageKind = skExternal) then
         begin
           LinkResolver := TInstantSQLLinkResolver.Create(Self,
@@ -4222,7 +4245,7 @@ begin
         ReadBooleanAttribute;
       atString:
         ReadStringAttribute;
-      atDateTime:
+      atDateTime, atTimeStamp:
         ReadDateTimeAttribute;
       atDate:
         ReadDateAttribute;
@@ -4765,8 +4788,9 @@ begin
       InstantParentIdFieldName]);
     Resolver.AddStringParam(Params, InstantParentClassFieldName,
         AttributeOwner.ClassName, CLASSNAME_PARAM_SIZE);
+    // Link records are stored with the stored (old) Id of the owner
     Resolver.AddIdParam(Params, InstantParentIdFieldName,
-        AttributeOwner.Id);
+        InstantStoredId(AttributeOwner));
     Broker.Execute(Statement, Params);
   finally
     Params.Free;
@@ -4785,7 +4809,8 @@ begin
   Params := TParams.Create;
   try
     Statement := Format(Resolver.SelectExternalSQL, [TableName]);
-    Resolver.AddIdParam(Params, InstantParentIdFieldName, AttributeOwner.Id);
+    Resolver.AddIdParam(Params, InstantParentIdFieldName,
+      InstantStoredId(AttributeOwner));
     Resolver.AddStringParam(Params, InstantParentClassFieldName,
         AttributeOwner.ClassName, CLASSNAME_PARAM_SIZE);
     DataSet := Broker.AcquireDataSet(Statement, Params);
@@ -4825,6 +4850,35 @@ var
   Dataset: TDataSet;
   LChildClassField, LChildIdField: TField;
   SequenceNoFieldName, FromClause, OrderByClause: string;
+
+  function VirtualTableName: string;
+  begin
+    Result := Broker.Generator.EmbraceTable(TableName);
+  end;
+
+  function VirtualFieldName(const AFieldName: string): string;
+  begin
+    Result := VirtualTableName + '.' + Broker.Generator.EmbraceField(AFieldName);
+  end;
+
+  function VirtualFromClause(const AFromClause: string): string;
+  begin
+    // the default is the detail table, otherwise it is custom SQL
+    if SameText(AFromClause, TableName) then
+      Result := VirtualTableName
+    else
+      Result := AFromClause;
+  end;
+
+  function VirtualOrderByClause(const AOrderByClause: string): string;
+  begin
+    // the default is the UpdateCount field, otherwise it is custom SQL
+    if SameText(AOrderByClause, InstantUpdateCountFieldName) then
+      Result := VirtualFieldName(AOrderByClause)
+    else
+      Result := AOrderByClause;
+  end;
+
 begin
   Params := TParams.Create;
   try
@@ -4836,14 +4890,15 @@ begin
         //Default values
         FromClause := TableName;
         Attribute.Owner.GetDetailsStatementValues(FromClause,SequenceNoFieldName,OrderByClause);
-        //Statement custom
+        //Statement custom: identifiers are delimited one by one, custom
+        //FROM and ORDER BY clauses (SQL fragments) are used as they are
         Statement := Format(Statement,
-          [TableName,TableName,
-           TableName+'.'+SequenceNoFieldName,
-           FromClause,
-           TableName+'.'+FMasterReferenceFieldNames[0],
-           TableName+'.'+FMasterReferenceFieldNames[1],
-           OrderByClause]);
+          [VirtualTableName, VirtualTableName,
+           VirtualFieldName(SequenceNoFieldName),
+           VirtualFromClause(FromClause),
+           VirtualFieldName(FMasterReferenceFieldNames[0]),
+           VirtualFieldName(FMasterReferenceFieldNames[1]),
+           VirtualOrderByClause(OrderByClause)]);
       end
       else
       begin
@@ -5625,12 +5680,16 @@ function TInstantSQLGenerator.InternalGenerateSelectVirtualSQL(
 var
   FieldStr, WhereStr: string;
 begin
-  FieldStr := Format('%s.CLASS '+InstantChildClassFieldName+', %s.ID '+InstantChildIdFieldName+', %s SequenceNo',
-  [EmbraceField('%s'),EmbraceField('%s'),EmbraceField('%s'),
-   EmbraceField(InstantIdFieldName), EmbraceField(InstantUpdateCountFieldName)]);
+  // The placeholders are filled by TInstantSQLLinkResolver with identifiers
+  // already delimited (e.g. [TABLE].[FIELD]) or with custom SQL fragments
+  // (FROM and ORDER BY clauses): delimiting the placeholders here would
+  // produce invalid identifiers like [TABLE.FIELD].
+  FieldStr := '%s.' + EmbraceField(InstantClassFieldName) + ' ' +
+    InstantChildClassFieldName + ', %s.' + EmbraceField(InstantIdFieldName) +
+    ' ' + InstantChildIdFieldName + ', %s SequenceNo';
   WhereStr := '%s = :'+InstantParentClassFieldName+' AND %s = :'+InstantParentIdFieldName;
-  Result := Format('SELECT %s FROM %s WHERE %s ORDER BY %s',
-    [FieldStr, EmbraceTable('%s'), WhereStr, EmbraceField('%s')]);
+  Result := 'SELECT ' + FieldStr + ' FROM %s WHERE ' + WhereStr +
+    ' ORDER BY %s';
 end;
 
 function TInstantSQLGenerator.InternalGenerateSelectExternalSQL(
@@ -6599,7 +6658,8 @@ begin
     if DataSet.Locate(InstantClassFieldName + ';' + InstantIdFieldName,
       VarArrayOf([AObject.ClassName, AObject.Id]), []) then
     begin
-      Result := Pred(DataSet.RecNo);
+      // 1-based like the non-sequenced branch (0 means "not found")
+      Result := DataSet.RecNo;
       Exit;
     end;
   end else
@@ -6729,9 +6789,12 @@ var
 
   function GetKeyFieldStrValue(AField: TField): string;
   begin
-    if AField.DataType in [ftDateTime,ftTimeStamp,ftDate] then
+    // Same formats used by TInstantConnector.InternalGenerateIdByPrimaryKeys
+    if AField.DataType in [ftDateTime, ftTimeStamp, ftTimeStampOffset] then
+      Result := InstantDateTimeToStr(AField.AsDateTime)
+    else if AField.DataType = ftDate then
       Result := InstantDateToStr(AField.AsDateTime)
-    else if AField.DataType in [ftTime, ftTimeStampOffset] then
+    else if AField.DataType = ftTime then
       Result := InstantTimeToStr(AField.AsDateTime)
     else
       Result := InstantTrimRight(AField.AsString);
@@ -6794,7 +6857,10 @@ begin
             if ActualLoadMode = lmFullBurst then
               LObjRef.RetrieveObjectFromObjectData(Connector);
           except
-            LObjRef.Free;
+            // LObjRef is owned by the list: remove it from there (this also
+            // frees it) instead of freeing it and leaving a dangling pointer
+            ObjectReferenceList.Delete(
+              ObjectReferenceList.IndexOfReference(LObjRef));
             raise;
           end;
           if (MaxCount > 0) and (ObjectReferenceList.Count = MaxCount) then

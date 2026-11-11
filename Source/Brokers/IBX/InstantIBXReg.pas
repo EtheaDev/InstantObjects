@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   InterBase Express Support
  *)

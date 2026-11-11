@@ -1,4 +1,4 @@
-unit TestNotRefContInterface;
+﻿unit TestNotRefContInterface;
 
 interface
 

@@ -1,4 +1,4 @@
-unit Main;
+﻿unit Main;
 
 interface
 
@@ -164,7 +164,11 @@ uses
   the list. },
   InstantDBX,
   InstantADO,
+  {$IFNDEF NO_IBX}
+  // IBX is not installed by default from Delphi 13 (GetIt package):
+  // define NO_IBX in the project options to build the demo without it
   InstantIBX,
+  {$ENDIF}
   InstantFireDAC,
   InstantXML
   {$IFDEF DELPHI_NEON}

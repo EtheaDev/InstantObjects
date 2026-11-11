@@ -1,4 +1,4 @@
-{#(@)$Id: TestFramework.pas 41 2011-04-16 01:13:25Z medington $ }
+ï»¿{#(@)$Id: TestFramework.pas 41 2011-04-16 01:13:25Z medington $ }
 {  DUnit: An XTreme testing framework for Delphi programs. }
 (*
  * The contents of this file are subject to the Mozilla Public
@@ -14,7 +14,7 @@
  * The Original Code is DUnit.
  *
  * The Initial Developers of the Original Code are Kent Beck, Erich Gamma,
- * and Juancarlo Añez.
+ * and Juancarlo AÃ±ez.
  * Portions created The Initial Developers are Copyright (C) 1999-2000.
  * Portions created by The DUnit Group are Copyright (C) 2000-2008.
  * All rights reserved.
@@ -22,7 +22,7 @@
  * Contributor(s):
  * Kent Beck <kentbeck@csi.com>
  * Erich Gamma <Erich_Gamma@oti.com>
- * Juanco Añez <juanco@users.sourceforge.net>
+ * Juanco AÃ±ez <juanco@users.sourceforge.net>
  * Chris Morris <chrismo@users.sourceforge.net>
  * Jeff Moore <JeffMoore@users.sourceforge.net>
  * Uberto Barbini <uberto@usa.net>

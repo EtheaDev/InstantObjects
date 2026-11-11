@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   XML Support
  *)
@@ -21,7 +21,7 @@
  * The Initial Developer of the Original Code is: Carlo Barazzetta
  *
  * Contributor(s):
- * Adrea Petrelli, Nando Dessena, Marco Cant�
+ * Adrea Petrelli, Nando Dessena, Marco Cantù
  *
  * ***** END LICENSE BLOCK ***** *)
 

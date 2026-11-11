@@ -1,4 +1,4 @@
-unit TestMock;
+﻿unit TestMock;
 
 interface
 

@@ -298,6 +298,13 @@ inherited ContactViewForm: TContactViewForm
                 Title.Caption = 'Category'
                 Width = 60
                 Visible = True
+              end
+              item
+                Expanded = False
+                FieldName = 'ObjectTimeStamp'
+                Title.Caption = 'Last saved'
+                Width = 110
+                Visible = True
               end>
           end
         end

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with MARS Curiosity REST Library
  *   Primer MARS Console Demo
  *)

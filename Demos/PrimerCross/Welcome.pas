@@ -1,4 +1,4 @@
-unit Welcome;
+﻿unit Welcome;
 
 interface
 
@@ -15,7 +15,7 @@ uses
   Vcl.Forms,
   Vcl.Dialogs,
   Vcl.StdCtrls,
-  Vcl.ExtCtrls;
+  Vcl.ExtCtrls, Vcl.Imaging.pngimage;
 
 type
   TWelcomeForm = class(TForm)

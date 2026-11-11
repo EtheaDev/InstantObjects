@@ -1,4 +1,4 @@
-(*
+Ôªø(*
  *   InstantObjects
  *   Constants
  *)
@@ -92,17 +92,17 @@ var
 
 resourcestring
 {$IFDEF CBLIB_ITA}
-  SAccessError = 'Non Ë possibile accedere all''attributo %s(''%s'') come tipo: %s';
+  SAccessError = 'Non √® possibile accedere all''attributo %s(''%s'') come tipo: %s';
   SAccessorClassNotFoundFor = 'Classe di accesso non trovata per la classe %s ';
   SAttributeConversionError = 'Errore nel convertire il valore per l''attributo %s(''%s''): "%s"';
   SAttributeNotFound = 'Attributo ''%s'' non trovato per la classe %s ';
-  SAttributeNotIndexed = 'L''attributo %s(''%s'') nella classe %s non Ë indicizzato';
-  SAttributeNotQueryable = 'L''attributo %s(''%s'') nella classe %s non Ë ricercabile';
-  SCannotBuildDB = 'Lo step "%s" di creazione del database non Ë supportato';
-  SCapabilityNotSuppported = 'Funzionalit‡ non supportata';
+  SAttributeNotIndexed = 'L''attributo %s(''%s'') nella classe %s non √® indicizzato';
+  SAttributeNotQueryable = 'L''attributo %s(''%s'') nella classe %s non √® ricercabile';
+  SCannotBuildDB = 'Lo step "%s" di creazione del database non √® supportato';
+  SCapabilityNotSuppported = 'Funzionalit√† non supportata';
   SClassNotQueryable = 'Classe %s non ricercabile';
   SClassNotRegistered = 'Classe %s non registrata';
-  SClassNotStreamable = 'La classe %s non Ë serializzabile: ';
+  SClassNotStreamable = 'La classe %s non √® serializzabile: ';
   SClassReferenceMissing = 'Riferimento alla classe mancante';
   SConnectionDefError = 'Errore: definizioni della connessione %s mancanti nel file %s';
   SConnectionDefFilter = 'File delle connessioni|*.con;*.xml';
@@ -117,7 +117,7 @@ resourcestring
   SDatabaseBuilt = 'Database creato correttamente';
   SDatabaseCreationNotSupported = '''%s'' non supporta la creazione automatica del database';
   SDatabaseEvolutionNonSupported = 'Questo broker non supporta database evolution';
-  SDatabaseOpen = 'Non Ë possibile eseguire questa operazione su un database aperto';
+  SDatabaseOpen = 'Non √® possibile eseguire questa operazione su un database aperto';
   SDefaultContainerNotFound = 'Contenitore di default non trovato per la classe %s';
   SDefaultContainerNotSpecified = 'Contenitore di default non specificato per la classe %s';
   SDeleteConnectionConfirmation = 'Eliminare la connessione "%s"?';
@@ -125,14 +125,14 @@ resourcestring
   SDeniedRefresh = 'Impossibile recuperare i dati per l''oggetto %s(''%s'')';
   SDeniedRetrieve = 'Impossibile recuperare l''oggetto %s(''%s'')';
   SDeniedStore = 'Impossibile memorizzare l''oggetto %s(''%s'')';
-  SDisposeConflict = 'L''oggetto %s(''%s'') Ë stato cancellato da un''altra sessione';
+  SDisposeConflict = 'L''oggetto %s(''%s'') √® stato cancellato da un''altra sessione';
   SErrorDisposingObject = 'Errore di disposizione dell''oggetto %s(''%s''): "%s"';
   SErrorLoadingConnectionDefs = 'Errore nel caricare le definizioni di connessione da %s: %s';
   SErrorLoadingFile = 'Errore nel caricamento del file "%s": %s';
   SErrorRefreshingObject = 'Errore nell''aggiornamento dell''oggetto %s(''%s''): "%s"';
   SErrorRetrievingObject = 'Errore nel recupero dell''oggetto %s(''%s''): "%s"';
   SErrorStoringObject = 'Errore durante la memorizzazione dell''oggetto %s(''%s''): "%s"';
-  SExposerChanged = 'Non Ë possibile effettuare questa operazione su un Exposer cambiato';
+  SExposerChanged = 'Non √® possibile effettuare questa operazione su un Exposer cambiato';
   SFalseString = 'False';
   SFatalError = 'Errore irreversibile per l''oggetto %s(''%s''): "%s"';
   SFieldReadError = 'Errore di lettura del valore del campo ''%s'': %s';
@@ -154,19 +154,20 @@ resourcestring
   SInvalidObjectClass = 'Oggetto della classe %s non valido nell''attributo %s(''%s''). Richiesta classe %s';
   SInvalidObjectId = 'Id non valido (''%s'') per l''oggetto della classe %s';
   SInvalidOperator = 'Operatore non valido: %s';
-  SInvalidPropertyValue = 'Valore della propriet‡ non valido';
+  SInvalidPropertyValue = 'Valore della propriet√† non valido';
   SInvalidToken = 'Token non valido ''%s''';
   SInvalidValueType = 'Tipo di valore non valido: ''%s''';
   SKeyViolation = 'Violazione di chiave per l''oggetto %s(''%s'')';
-  SLoginPromptFailure = 'Non Ë stato possibile trovare la login dialog. Si prega di usare la unit DBLogDlg o impostare LoginPrompt a False';
+  SCannotDeleteObjectStorage = 'Impossibile eliminare i dati dell''oggetto %s(''%s'')';
+  SLoginPromptFailure = 'Non √® stato possibile trovare la login dialog. Si prega di usare la unit DBLogDlg o impostare LoginPrompt a False';
   SMetadataMismatch = 'Disallineamento dei metadata per l''attributo %s(''%s'')';
   SMetadataNotFound = 'Metadata non trovato per la classe %s';
   SMethodNotFound = 'Metodo ''%s'' non trovato per la classe %s';
-  SMissingImplementation = 'Il metodo %s non Ë implementato nella classe %s';
-  SNotPublishedObjectProperty = '%s non Ë una propriet‡ pubblicata dell''oggetto';
+  SMissingImplementation = 'Il metodo %s non √® implementato nella classe %s';
+  SNotPublishedObjectProperty = '%s non √® una propriet√† pubblicata dell''oggetto';
   SObjectClassUndefined = 'ObjectClass non definito';
   SObjectError = 'Errore per l''oggetto della classe %s: "%s"';
-  SObjectIsOwned = 'L''oggetto %s(''%s'') Ë posseduto.';
+  SObjectIsOwned = 'L''oggetto %s(''%s'') √® posseduto.';
   SObjectNotAvailable = 'Oggetto non disponibile!';
   SOwnershipRecursion = 'Ricorsione del proprietario dell''oggetto %s(''%s'')';
   SPersistentObjectNotAllowed = 'Oggetto persistente %s(''%s'') non permesso.';
@@ -202,6 +203,7 @@ resourcestring
   SUnexpectedAttributeClass = 'Classe inaspettata per l''attributo %s(''%s'') nella classe %s. Avrebbe dovuto essere %s';
   SUnexpectedClass = 'Classe %s inattesa. Prevista classe %s';
   SUnexpectedToken = 'Token ''%s'' inatteso. Previsto token ''%s''';
+  SUnterminatedString = 'Stringa non terminata: %s';
   SUnexpectedTagName = 'Nome Tag ''%s'' inatteso';
   SUnknownAttributeClass = 'Attributo della classe sconosciuto per l''attributo %s(''%s'')';
   SUnspecifiedCommand = 'Comando non specificato';
@@ -212,17 +214,17 @@ resourcestring
   SUnsupportedGraphicStream = 'Formato file grafico non supportato';
   SUnsupportedOperation = 'Operazione non supportata: %s';
   SUnsupportedType = 'Tipo non supportato: %s';
-  SUpdateConflict = 'L''oggetto %s(''%s'') Ë stato aggiornato da un''altra sessione';
+  SUpdateConflict = 'L''oggetto %s(''%s'') √® stato aggiornato da un''altra sessione';
   SUsingAttributeMissing = 'Attributo USING mancante';
   SUsingAttributeNotInitialized = 'Errore inizializzando l''attributo USING';
   SSubContextNotFoundForSubQuery = 'Oggetto SubContext non trovato per la subquery (''%s'')';
   SParentContextNotFoundForSubQuery = 'Oggetto del contesto padre non trovato per la subquery (''%s'')';
-  SUsingAttributeMustBeAReference = 'L''attributo (''%s'') non Ë un reference: l''attributo USING deve essere un reference.';
+  SUsingAttributeMustBeAReference = 'L''attributo (''%s'') non √® un reference: l''attributo USING deve essere un reference.';
   SUsingAttributeMetadataNotFound = 'Impossibile ottenere i metadati per l''attributo USING (''%s'')';
   SSQLExecuteErrorShort = 'Errore in esecuzione SQL: ''%s''';
   SSQLExecuteError = 'Errore in esecuzione SQL. Comando: ''%s''. Parametri: ''%s''. Errore: ''%s''';
   SUseUnicodeWrong = 'Errore: Unicode dell''exposer non corrisponde a Unicode del connector in uso.';
-  SDefaultConnectorNotAvailable = 'Errore: InstantDefaultConnector non Ë disponibile in una app. console.';
+  SDefaultConnectorNotAvailable = 'Errore: InstantDefaultConnector non √® disponibile in una app. console.';
   SAttributeNameAttributeValueDiff = 'Errore: Nomi degli attributi %d e valori degli attributi %d sono differenti.';
 {$ELSE}
   SAccessError = 'Cannot access attribute %s(''%s'') as type: %s';
@@ -291,6 +293,7 @@ resourcestring
   SInvalidToken = 'Invalid token ''%s''';
   SInvalidValueType = 'Invalid value type ''%s''';
   SKeyViolation = 'Key violation for object %s(''%s'')';
+  SCannotDeleteObjectStorage = 'Cannot delete the storage of object %s(''%s'')';
   SLoginPromptFailure = 'Couldn''t find login dialog. Please use unit DBLogDlg or set LoginPrompt to False';
   SMetadataMismatch = 'Metadata mismatch for attribute %s(''%s'')';
   SMetadataNotFound = 'Metadata not found for class %s';
@@ -335,6 +338,7 @@ resourcestring
   SUnexpectedAttributeClass = 'Unexpected attribute class for %s(''%s'') in class %s. Expected attribute class %s';
   SUnexpectedClass = 'Unexpected class %s. Expected class %s';
   SUnexpectedToken = 'Unexpected token ''%s''. Expected token ''%s''';
+  SUnterminatedString = 'Unterminated string: %s';
   SUnexpectedTagName = 'Unexpected tag name ''%s''';
   SUnknownAttributeClass = 'Unknown attribute class for attribute %s(''%s'')';
   SUnspecifiedCommand = 'Command is not specified';

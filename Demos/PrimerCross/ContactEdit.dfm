@@ -155,7 +155,7 @@ inherited ContactEditForm: TContactEditForm
           Left = 240
           Top = 24
           Width = 253
-          Height = 197
+          Height = 157
           DataSource = PhonesSource
           Options = [dgEditing, dgTitles, dgColLines, dgCancelOnExit]
           TabOrder = 7
@@ -208,6 +208,25 @@ inherited ContactEditForm: TContactEditForm
           ListField = 'Name'
           ListSource = MainDataModule.CategorySource
           TabOrder = 6
+        end
+        object TimeStampLabel: TLabel
+          Left = 240
+          Top = 184
+          Width = 50
+          Height = 13
+          Caption = 'Last saved'
+        end
+        object TimeStampEdit: TDBEdit
+          Left = 240
+          Top = 200
+          Width = 253
+          Height = 21
+          TabStop = False
+          DataField = 'ObjectTimeStamp'
+          DataSource = SubjectSource
+          ParentColor = True
+          ReadOnly = True
+          TabOrder = 8
         end
       end
     end

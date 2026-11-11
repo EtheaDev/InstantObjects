@@ -1,4 +1,4 @@
-program TestIO_DXE6;
+﻿program TestIO_DXE6;
 
 {$I '..\Source\InstantDefines.inc'}
 

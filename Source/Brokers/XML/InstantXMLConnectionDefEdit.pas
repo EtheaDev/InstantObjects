@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   XML Connection Editor
  *)

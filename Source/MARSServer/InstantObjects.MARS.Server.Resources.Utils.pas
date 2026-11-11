@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with MARS Curiosity REST Library
  *   Server.Resources.Utils
  *)
@@ -189,7 +189,7 @@ end;
 
 function IsUserNameWellFormed(const AUserName: string): Boolean;
 begin
-  Result := TRegEx.IsMatch(AUserName, '^[a-zA-Z0-9\-_.@�$&_]+$');
+  Result := TRegEx.IsMatch(AUserName, '^[a-zA-Z0-9\-_.@£$&_]+$');
 end;
 
 function IsPhoneNumberWellFormed(const APhoneNumber: string): Boolean;

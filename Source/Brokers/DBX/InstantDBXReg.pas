@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   dbExpress Support
  *)

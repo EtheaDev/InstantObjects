@@ -1,4 +1,4 @@
-unit BasicView;
+﻿unit BasicView;
 
 interface
 

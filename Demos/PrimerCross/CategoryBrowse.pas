@@ -1,4 +1,4 @@
-unit CategoryBrowse;
+﻿unit CategoryBrowse;
 
 interface
 

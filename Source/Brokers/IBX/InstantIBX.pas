@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   InterBase Express Support
  *)
@@ -453,7 +453,8 @@ const
     'BLOB',
     'DATE',
     'TIME',
-    'INTEGER');
+    'INTEGER',
+    'TIMESTAMP');
 begin
   Result := Types[DataType];
   if (DataType = dtString) and (Size > 0) then

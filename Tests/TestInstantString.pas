@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantString
  *)
@@ -58,6 +58,7 @@ type
   published
     [Test]
     procedure TestAsBoolean;
+    procedure TestAsBooleanInvalid;
     procedure TestAsCurrency;
     procedure TestAsDateTime;
     procedure TestAsFloat;
@@ -109,6 +110,23 @@ begin
   FInstantString.AsBoolean := False;
   AssertEquals('False', FInstantString.Value);
   AssertFalse(FInstantString.AsBoolean);
+end;
+
+procedure TestTInstantString.TestAsBooleanInvalid;
+var
+  LRaised: string;
+begin
+  // Reading AsBoolean from a non-boolean string must raise
+  // EInstantConversionError (not an Access Violation).
+  FInstantString.Value := 'NotABoolean';
+  LRaised := '';
+  try
+    FInstantString.AsBoolean;
+  except
+    on E: Exception do
+      LRaised := E.ClassName;
+  end;
+  AssertEquals('Exception class', EInstantConversionError.ClassName, LRaised);
 end;
 
 procedure TestTInstantString.TestAsCurrency;

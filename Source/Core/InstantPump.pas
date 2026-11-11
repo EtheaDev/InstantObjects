@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Database Pump
  *)
@@ -238,7 +238,11 @@ begin
       begin
         SourceObject :=  Query.Objects[i] as TInstantObject;
         DestObject := TInstantObjectClass(Query.ObjectClass).Clone(SourceObject, FDestConnector);
-        DestObject.Store;
+        try
+          DestObject.Store;
+        finally
+          DestObject.Free;
+        end;
       end;
     finally
       Query.Close;

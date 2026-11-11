@@ -1,4 +1,4 @@
-unit ContactView;
+﻿unit ContactView;
 
 interface
 

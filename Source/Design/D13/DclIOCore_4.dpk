@@ -1,4 +1,4 @@
-package DclIOCore_4;
+﻿package DclIOCore_4;
 
 {$R *.res}
 {$R '..\..\Core\InstantPresentation.dcr'}

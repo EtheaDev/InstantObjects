@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Utilities
  *)
@@ -42,7 +42,7 @@ uses
   ;
 
 const
-  InstantObjectVersion = '4.2.4';
+  InstantObjectVersion = '4.4.0';
 
 type
   TInstantCompareOption = (coCaseInsensitive, coPartial);
@@ -230,7 +230,8 @@ var
 
   function IsStrVar(V: Variant): Boolean;
   begin
-    Result := (VarType(V) = varOleStr) or (VarType(V) = varString);
+    Result := (VarType(V) = varOleStr) or (VarType(V) = varString) or
+      (VarType(V) = varUString);
   end;
 
   function IsBlankVar(V: Variant): Boolean;
@@ -274,9 +275,13 @@ var
   begin
     case VarType(V1) of
       varInteger, varInt64, varByte,
+      varSmallint, varShortInt, varWord, varLongWord, varUInt64,
       varSingle, varDouble, varCurrency,
       varDate:
         Result := CompareNumbers(V1, V2);
+      varBoolean:
+        // False < True
+        Result := Ord(Boolean(V1)) - Ord(Boolean(V2));
       varString, varOleStr:
         Result := CompareStrings(V1, V2);
       varUString:
@@ -329,14 +334,18 @@ begin
     with AValues[I] do begin
       case VType of
         vtInteger: Result[I] := VInteger;
-        vtInt64: Result[I] := VInteger;
+        vtInt64: Result[I] := VInt64^;
         vtBoolean: Result[I] := VBoolean;
         vtChar: Result[I] := VChar;
+        vtWideChar: Result[I] := VWideChar;
         vtExtended: Result[I] := VExtended^;
         vtString: Result[I] := VString^;
-        vtPointer: Result[I] := Integer(VPointer);
+        vtPointer: Result[I] := NativeInt(VPointer);
         vtPChar: Result[I] := AnsiString(VPChar);
-        vtAnsiString: Result[I] := string(VAnsiString);
+        vtPWideChar: Result[I] := string(VPWideChar);
+        vtAnsiString: Result[I] := string(AnsiString(VAnsiString));
+        vtWideString: Result[I] := WideString(VWideString);
+        vtUnicodeString: Result[I] := string(VUnicodeString);
         vtCurrency: Result[I] := VCurrency^;
         vtVariant: Result[I] := VVariant^;
       else

@@ -1,4 +1,4 @@
-program TestMocks;
+﻿program TestMocks;
 
 uses
   Forms,

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Query Language
  *)
@@ -286,6 +286,7 @@ type
     FSubquery: TInstantIQLSubquery;
   protected
     class function InternalAtInstance(Reader: TInstantIQLReader): Boolean; override;
+    procedure InternalClear; override;
     procedure ReadObject(Reader: TInstantIQLReader); override;
     procedure WriteObject(Writer: TInstantIQLWriter); override;
   published
@@ -887,7 +888,10 @@ begin
   inherited;
   Token := Reader.ReadToken;
   OpStr := '';
-  while GetOperatorType(Token, OpType) do
+  // Concatenate tokens only while the result is still a valid operator
+  // (e.g. '<' + '>' = '<>'), so that in "A + -1" the sign is not merged
+  // into the additive operator
+  while (Token <> '') and GetOperatorType(OpStr + Token, OpType) do
   begin
     OpStr := OpStr + Token;
     Token := Reader.ReadToken;
@@ -1039,8 +1043,10 @@ begin
   Token := Reader.ReadToken;
   if not IsNotToken(Token) then
     InvalidTokenError(Token);
-  ReadChild(@FFactor, Reader, [TInstantIQLNotFactor, TInstantIQLConstant,
-    TInstantIQLPath, TInstantIQLClauseFactor]);
+  // Same factors accepted by TInstantIQLTerm (functions before paths)
+  ReadChild(@FFactor, Reader, [TInstantIQLNotFactor,
+    TInstantIQLSubqueryFunction, TInstantIQLFunction, TInstantIQLConstant,
+    TInstantIQLPath, TInstantIQLParam, TInstantIQLClauseFactor]);
 end;
 
 procedure TInstantIQLNotFactor.WriteObject(Writer: TInstantIQLWriter);
@@ -1190,6 +1196,9 @@ begin
     repeat
       LastToken := Token;
       Token := Reader.ReadToken;
+      // End of input reached before the closing ']'
+      if Token = '' then
+        UnexpectedTokenError(Token, ']');
       if Pos(LastToken+Token, '><>>=<=!==') > 0 then
         FValue := FValue + Token
       else
@@ -1591,6 +1600,7 @@ begin
   inherited;
   FClassRef := nil;
   FClause := nil;
+  FDistinct := False;
   FOrder := nil;
   FSpecifier := nil;
 end;
@@ -1868,6 +1878,12 @@ begin
   end;
 end;
 
+procedure TInstantIQLSubqueryFunction.InternalClear;
+begin
+  inherited;
+  FSubquery := nil;
+end;
+
 procedure TInstantIQLSubqueryFunction.ReadObject(Reader: TInstantIQLReader);
 var
   Token: string;
@@ -1949,6 +1965,9 @@ begin
   inherited;
   FClassRef := nil;
   FClause := nil;
+  FDistinct := False;
+  FSpecifier := nil;
+  FUsingAttribute := nil;
 end;
 
 procedure TInstantIQLSubquery.ReadObject(Reader: TInstantIQLReader);

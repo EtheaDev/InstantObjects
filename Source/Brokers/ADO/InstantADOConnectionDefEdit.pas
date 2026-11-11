@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   ADO Connection Editor
  *)

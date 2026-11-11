@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantCircularReferences
  *)
@@ -99,6 +99,14 @@ type
     // A {Refs}-> B {Parts}-> C {Parts}-> D {Parts}-> E {Ref}-> F
     //                                      {Parts}-> G {Parts}-> H {Ref}->F
     procedure TestCircularReferences10;
+    // Person <-> Company kept alive only by each other: clearing the
+    // Employer reference must destroy both (PrimerCross TPerson.FreeInstance)
+    procedure TestBreakOrphanCycleByReference;
+    // PrimerCross: companies with employees loaded by a query: closing the
+    // query must destroy all the objects (no TPerson.FreeInstance needed)
+    [Ignore('Known leak: FreeCircularReferences frees only the released object, '+
+      'a company with more employees stays in memory (see Docs/BugReview-2026-11.md)')]
+    procedure TestQueryWithEmployeesReleasesAll;
   end;
 
 implementation
@@ -267,6 +275,90 @@ begin
           0, vPerson.Projects[0].Addresses[0].RefByCount);
   finally
     vPerson.Free;  // A
+  end;
+end;
+
+procedure TestCircularReferences.TestBreakOrphanCycleByReference;
+var
+  LPerson: TPerson;
+  LCompany: TCompany;
+  LPersonId, LCompanyId, LRaised: string;
+begin
+  LCompany := TCompany.Create(FConn);
+  LCompany.Name := 'Company';
+  LCompany.Store;
+  LCompanyId := LCompany.Id;
+  LPerson := TPerson.Create(FConn);
+  LPerson.Name := 'Person';
+  LCompany.AddEmployee(LPerson);
+  LPerson._Employer.Value := LCompany;
+  LPerson.Store;
+  LPersonId := LPerson.Id;
+  // Orphan cycle: the person is referenced only by Company.Employees and
+  // the company only by Person.Employer (Release does not destroy)
+  LCompany.Release;
+  LPerson.Release;
+  AssertEquals('Person RefCount', 1, LPerson.RefCount);
+  AssertEquals('Company RefCount', 1, LCompany.RefCount);
+  // Clearing the reference destroys the company, that releases the person,
+  // that is destroyed while its Employer reference is being cleared
+  LRaised := '';
+  try
+    LPerson._Employer.Value := nil;
+  except
+    on E: Exception do
+      LRaised := E.ClassName + ': ' + E.Message;
+  end;
+  AssertEquals('Unexpected exception', '', LRaised);
+  AssertNull('Company not destroyed',
+    FConn.EnsureObjectStore(TCompany).Find(LCompanyId));
+  AssertNull('Person not destroyed',
+    FConn.EnsureObjectStore(TPerson).Find(LPersonId));
+end;
+
+procedure TestCircularReferences.TestQueryWithEmployeesReleasesAll;
+var
+  LList: TInstantObjectReferenceList;
+  LCompany: TCompany;
+  LPerson: TPerson;
+  LIds: array of string;
+  I, J: Integer;
+begin
+  LList := TInstantObjectReferenceList.Create(True, FConn);
+  try
+    SetLength(LIds, 0);
+    for I := 1 to 3 do
+    begin
+      LCompany := TCompany.Create(FConn);
+      LCompany.Name := 'Company ' + IntToStr(I);
+      LCompany.Store;
+      LList.Add(LCompany);
+      SetLength(LIds, Length(LIds) + 1);
+      LIds[High(LIds)] := LCompany.Id;
+      for J := 1 to 3 do
+      begin
+        LPerson := TPerson.Create(FConn);
+        LPerson.Name := 'Person ' + IntToStr(I) + '.' + IntToStr(J);
+        LCompany.AddEmployee(LPerson);
+        LPerson._Employer.Value := LCompany;
+        LPerson.Store;
+        LList.Add(LPerson);
+        SetLength(LIds, Length(LIds) + 1);
+        LIds[High(LIds)] := LPerson.Id;
+        LPerson.Free; // now referenced by the list and by the company
+      end;
+      LCompany.Store;
+      LCompany.Free; // now referenced by the list and by its employees
+    end;
+  finally
+    LList.Free; // like closing the query of a selector
+  end;
+  for I := 0 to High(LIds) do
+  begin
+    AssertNull('Company not destroyed: ' + LIds[I],
+      FConn.EnsureObjectStore(TCompany).Find(LIds[I]));
+    AssertNull('Person not destroyed: ' + LIds[I],
+      FConn.EnsureObjectStore(TPerson).Find(LIds[I]));
   end;
 end;
 

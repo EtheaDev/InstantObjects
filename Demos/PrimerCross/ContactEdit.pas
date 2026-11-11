@@ -1,4 +1,4 @@
-unit ContactEdit;
+﻿unit ContactEdit;
 
 interface
 
@@ -46,6 +46,8 @@ type
     ZipLabel: TLabel;
     CategoryLabel: TLabel;
     CategoryEdit: TDBLookupComboBox;
+    TimeStampLabel: TLabel;
+    TimeStampEdit: TDBEdit;
     procedure SubjectExposerIncludeField(Sender: TObject;
       const FieldName: String; var Include: Boolean);
   private

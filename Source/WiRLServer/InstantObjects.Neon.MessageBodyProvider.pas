@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with WiRL Curiosity REST Library
  *   MessageBody Reader and Writer for InstantObjects
  *)

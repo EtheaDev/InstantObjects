@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   ObjectPascal Code Parser/Producer
  *)
@@ -1546,6 +1546,10 @@ type
     procedure HandleArgument(Index: Integer; const Argument: string); virtual;
   public
     procedure Read(Reader: TInstantCodeReader; Metadata: TInstantAttributeMetadata);
+    // Reads an option specific of the type (the token is already read).
+    // Returns False if Token is not an option of this type: in that case it
+    // is handled as an option common to every attribute type.
+    function ReadOption(const Token: string): Boolean; virtual;
   end;
 
   TSimpleTypeProcessor = class(TTypeProcessor)
@@ -1577,18 +1581,18 @@ type
   end;
 
   TObjectTypeProcessor = class(TComplexTypeProcessor)
-  protected
-    procedure InternalRead; override;
+  public
+    function ReadOption(const Token: string): Boolean; override;
   end;
 
   TContainerTypeProcessor = class(TComplexTypeProcessor)
-  protected
-    procedure InternalRead; override;
+  public
+    function ReadOption(const Token: string): Boolean; override;
   end;
 
   TPartTypeProcessor = class(TObjectTypeProcessor)
-  protected
-    procedure InternalRead; override;
+  public
+    function ReadOption(const Token: string): Boolean; override;
   end;
 
   TEnumTypeProcessor = class(TSimpleTypeProcessor)
@@ -1639,7 +1643,7 @@ begin
       Result := 'Boolean';
     atString, atMemo, atBlob, atGraphic:
       Result := 'string';
-    atDateTime:
+    atDateTime, atTimeStamp:
       Result := 'TDateTime';
     atDate:
       Result := 'TDate';
@@ -1670,7 +1674,8 @@ const
     '',  // atReferences
     'TDate',
     'TTime',
-    ''); // atEnum
+    '',  // atEnum
+    ''); // atTimeStamp (TDateTime properties are DateTime attributes)
 begin
   for Result := Low(Result) to High(Result) do
     if SameText(PropType, TypeNames[Result]) then
@@ -1694,6 +1699,7 @@ begin
     AddObject('DateTime', TDateTimeTypeProcessor.Create);
     AddObject('Date', TDateTimeTypeProcessor.Create);
     AddObject('Time', TDateTimeTypeProcessor.Create);
+    AddObject('TimeStamp', TDateTimeTypeProcessor.Create);
     AddObject('Part', TPartTypeProcessor.Create);
     AddObject('Reference', TObjectTypeProcessor.Create);
     AddObject('Parts', TContainerTypeProcessor.Create);
@@ -1795,6 +1801,11 @@ begin
   InternalRead;
 end;
 
+function TTypeProcessor.ReadOption(const Token: string): Boolean;
+begin
+  Result := False;
+end;
+
 { TFloatTypeProcessor }
 
 procedure TFloatTypeProcessor.HandleArgument(Index: Integer;
@@ -1859,35 +1870,25 @@ end;
 
 { TContainerTypeProcessor }
 
-procedure TContainerTypeProcessor.InternalRead;
-var
-  Token: string;
+function TContainerTypeProcessor.ReadOption(const Token: string): Boolean;
 begin
-  inherited;
-  with FReader do
+  Result := True;
+  if SameText(Token, MetaKeyStored) then
+    FMetadata.StorageName := FReader.ReadStringValue
+  else if SameText(Token, MetaKeyDefault) then
+    FMetadata.IsDefault := True
+  else if SameText(Token, MetaKeyExternal) then
   begin
-    while not Finished do
-    begin
-      SkipSpace;
-      if NextChar = ';' then
-        Break;
-      Token := ReadToken;
-      if SameText(Token, MetaKeyStored) then
-        FMetadata.StorageName := ReadStringValue;
-      if SameText(Token, MetaKeyDefault) then
-        FMetadata.IsDefault := True;
-      if SameText(Token, MetaKeyExternal) then
-      begin
-        FMetadata.StorageKind := skExternal;
-        FMetadata.ExternalStorageName := ReadStringValue;
-      end;
-      if SameText(Token, MetaKeyVirtual) then
-      begin
-        FMetadata.StorageKind := skVirtual;
-        FMetadata.ExternalStorageName := ReadStringValue;
-      end;
-    end;
-  end;
+    FMetadata.StorageKind := skExternal;
+    FMetadata.ExternalStorageName := FReader.ReadStringValue;
+  end
+  else if SameText(Token, MetaKeyVirtual) then
+  begin
+    FMetadata.StorageKind := skVirtual;
+    FMetadata.ExternalStorageName := FReader.ReadStringValue;
+  end
+  else
+    Result := inherited ReadOption(Token);
 end;
 
 { EInstantCodeError }
@@ -4180,7 +4181,11 @@ begin
     if Reader.ReadEndOfStatement then
       Break;
     Token := LowerCase(Reader.ReadToken);
-    if Token = MetaKeyStored then
+    // Options specific of the type (e.g. "external" for containers) first,
+    // then the options common to every attribute type
+    if TypeProcessor.ReadOption(Token) then
+      Continue
+    else if Token = MetaKeyStored then
       Metadata.StorageName := Reader.ReadStringValue
     else if Token = MetaKeyDefault then
       Metadata.DefaultValue := Reader.ReadStringValue
@@ -4221,7 +4226,7 @@ procedure TInstantCodeAttribute.InternalWrite(Writer: TInstantCodeWriter);
     if (Value <> '') or Force then
     begin
       if Value <> '' then
-        Writer.Write(' ' + Name + ' ''' + Value + '''')
+        Writer.Write(' ' + Name + ' ' + QuotedStr(Value))
       else
         Writer.Write(' ' + Name);
     end;
@@ -4262,7 +4267,7 @@ begin
   begin
     Writer.Write(' ' + MetaKeyIndex);
     if Metadata.HasIndexName then
-      Writer.Write(' ''' + Metadata.IndexName + '''');
+      Writer.Write(' ' + QuotedStr(Metadata.IndexName));
   end;
   if IsDescription then
     Writer.Write(' ' + MetaKeyDescription);
@@ -4695,7 +4700,7 @@ begin
   begin
     Result := MetaKeyStored;
     if Metadata.StorageName <> '' then
-      Result := Result + ' ''' + StorageName + '''';
+      Result := Result + ' ' + QuotedStr(StorageName);
     Result := Result + ';';
   end else if AttributeCount = 0 then
     Result := MetaKeyEmbedded + ';'
@@ -4784,14 +4789,13 @@ procedure TInstantCodeMetadataInfo.InternalRead(Reader: TInstantCodeReader);
 
   procedure ReadMetaDataTagSig;
   begin
-    Reader.IgnoreComments := False;
-    try
-      if not Reader.ReadMatching('{' + MetadataInfoID + ' ') then
-        Reader.ErrorExpected('''{' + MetadataInfoID + ' '' tag in ' + Name,
-                False);
-    finally
-      Reader.IgnoreComments := True;
-    end;
+    // Same rules of InternalAtInstance: spaces are allowed after '{', and
+    // the tag must be followed by a space or a line break
+    if not (Reader.EnterComment and Reader.ReadMatching(MetadataInfoID) and
+      ((Reader.NextChar = ' ') or (Reader.NextChar = #9) or
+       (Reader.NextChar = #13) or (Reader.NextChar = #10))) then
+      Reader.ErrorExpected('''{' + MetadataInfoID + ' '' tag in ' + Name,
+        False);
   end;
 
 var
@@ -6932,7 +6936,9 @@ begin
         '/':
           if NextChar = '/' then
           begin
-              ReadNext(#13);
+            // The comment ends at the line break: CR (Windows) or LF only
+            while not Eof and (NextChar <> #13) and (NextChar <> #10) do
+              ReadChar;
             IsComment := True;
           end;
       end;
@@ -7077,6 +7083,8 @@ function TInstantCodeReader.ReadStringValue: string;
 begin
   Result := ReadString;
   Result := Copy(Result, 2, Length(Result) - 2);
+  // A doubled quote inside a Pascal string is an escaped quote
+  Result := StringReplace(Result, '''''', '''', [rfReplaceAll]);
 end;
 
 function TInstantCodeReader.ReadTextChar: Char;
@@ -9138,39 +9146,29 @@ end;
 
 { TPartTypeProcessor }
 
-procedure TPartTypeProcessor.InternalRead;
-var
-  Token: string;
+function TPartTypeProcessor.ReadOption(const Token: string): Boolean;
 begin
-  inherited;
-  with FReader do
+  Result := True;
+  if SameText(Token, MetaKeyExternal) then
   begin
-    while not Finished do
-    begin
-      SkipSpace;
-      if NextChar = ';' then
-        Break;
-      Token := ReadToken;
-      if SameText(Token, MetaKeyExternal) then
-      begin
-        FMetadata.StorageKind := skExternal;
-        FMetadata.ExternalStorageName := '';
-        FMetadata.ForeignKeyFields := '';
-      end
-      else if SameText(Token, MetaKeyVirtual) then
-      begin
-        FMetadata.StorageKind := skVirtual;
-        FMetadata.ExternalStorageName := '';
-        FMetadata.ForeignKeyFields := '';
-      end
-      else if SameText(Token, MetaKeyStored) then
-      begin
-        FMetadata.ExternalStorageName := '';
-        FMetadata.ForeignKeyFields := '';
-        FMetadata.StorageName := ReadStringValue;
-      end;
-    end;
-  end;
+    FMetadata.StorageKind := skExternal;
+    FMetadata.ExternalStorageName := '';
+    FMetadata.ForeignKeyFields := '';
+  end
+  else if SameText(Token, MetaKeyVirtual) then
+  begin
+    FMetadata.StorageKind := skVirtual;
+    FMetadata.ExternalStorageName := '';
+    FMetadata.ForeignKeyFields := '';
+  end
+  else if SameText(Token, MetaKeyStored) then
+  begin
+    FMetadata.ExternalStorageName := '';
+    FMetadata.ForeignKeyFields := '';
+    FMetadata.StorageName := FReader.ReadStringValue;
+  end
+  else
+    Result := inherited ReadOption(Token);
 end;
 
 { TEnumTypeProcessor }
@@ -9217,30 +9215,20 @@ end;
 
 { TObjectTypeProcessor }
 
-procedure TObjectTypeProcessor.InternalRead;
-var
-  Token: string;
+function TObjectTypeProcessor.ReadOption(const Token: string): Boolean;
 begin
-  inherited;
-  with FReader do
+  Result := True;
+  if SameText(Token, MetaKeyStored) then
+    FMetadata.StorageName := FReader.ReadStringValue
+  else if SameText(Token, MetaKeyExternal) then
+    FMetadata.StorageKind := skExternal
+  else if SameText(Token, MetaKeyForeignKey) then
   begin
-    while not Finished do
-    begin
-      SkipSpace;
-      if NextChar = ';' then
-        Break;
-      Token := ReadToken;
-      if SameText(Token, MetaKeyStored) then
-        FMetadata.StorageName := ReadStringValue;
-      if SameText(Token, MetaKeyExternal) then
-        FMetadata.StorageKind := skExternal;
-      if SameText(Token, MetaKeyForeignKey) then
-      begin
-        FMetadata.StorageKind := skForeignKeys;
-        FMetadata.ForeignKeyFields := ReadStringValue;
-      end;
-    end;
-  end;
+    FMetadata.StorageKind := skForeignKeys;
+    FMetadata.ForeignKeyFields := FReader.ReadStringValue;
+  end
+  else
+    Result := inherited ReadOption(Token);
 end;
 
 initialization

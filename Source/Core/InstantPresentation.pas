@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Presentation Classes
  *)
@@ -834,7 +834,8 @@ const
     ftDataSet,        //atReferences
     ftDate,           //atDate
     ftTime,           //atTime
-    ftInteger);       //atEnum
+    ftInteger,        //atEnum
+    ftDateTime);      //atTimeStamp
 
   UnicodeFieldTypes: array[TInstantAttributeType] of TFieldType = (
     ftUnknown,        //atUnknown
@@ -853,7 +854,8 @@ const
     ftDataSet,        //atReferences
     ftDate,           //atDate
     ftTime,           //atTime
-    ftInteger         //atEnum
+    ftInteger,        //atEnum
+    ftDateTime        //atTimeStamp
     );
 begin
   if UseUnicode then
@@ -1962,9 +1964,27 @@ end;
 procedure TInstantContentBuffer.RegisterObjectUpdate(AObject: TObject;
   ARecNo: Integer; ADispose: Boolean; AUpdateStatus: TUpdateStatus);
 var
-  VRecordBuffer: TInstantRecordBuffer;
+  VRecordBuffer, VNewerBuffer: TInstantRecordBuffer;
+  I: Integer;
 begin
   VRecordBuffer := FindRecordBuffer(AObject);
+  if (AUpdateStatus = usDeleted) and Assigned(VRecordBuffer) then
+  begin
+    // Repeated Edit/Post of the same object add newer buffers: undo them
+    // (newest first) and drop them, so that only the oldest buffer remains
+    // (it undoes its own changes in RegisterAsDeleted). Otherwise they would
+    // refer to the deleted object, that can be freed.
+    for I := Pred(RecordBufferCount) downto 0 do
+    begin
+      VNewerBuffer := RecordBuffer[I];
+      if (VNewerBuffer.Subject = AObject) and (VNewerBuffer <> VRecordBuffer) then
+      begin
+        VNewerBuffer.UndoChanges;
+        FRecordBufferList.Delete(I);
+        VNewerBuffer.Free;
+      end;
+    end;
+  end;
   if not Assigned(VRecordBuffer) then
   begin
     VRecordBuffer := TInstantRecordBuffer.Create(AObject, Self);
@@ -2111,7 +2131,8 @@ const
         Exit;
 
     if (Relations.IndexOf(Relation) = -1) or
-      IncludeField(Prefix + '.' + InstantGetPropName(PropInfo), False) then
+      // Prefix is empty or already ends with '.'
+      IncludeField(Prefix + InstantGetPropName(PropInfo), False) then
     begin
       Relations.Add(Relation);
       try
@@ -2941,6 +2962,25 @@ begin
     Result := inherited GetFieldClass(FieldType);
 end;
 
+// Date and Time fields store 4 bytes (days / milliseconds), DateTime 8
+function DateTimeRecDataSize(Field: TField): Integer;
+begin
+  Result := Field.DataSize;
+  if Result > SizeOf(TDateTimeRec) then
+    Result := SizeOf(TDateTimeRec);
+end;
+
+// A zero value is shown as a blank (null) field
+function IsDateTimeRecAssigned(Field: TField; const D: TDateTimeRec): Boolean;
+begin
+  case Field.DataType of
+    ftDate: Result := D.Date <> 0;
+    ftTime: Result := D.Time <> 0;
+  else
+    Result := D.DateTime <> 0;
+  end;
+end;
+
 function TInstantCustomExposer.GetFieldData(Field: TField;
   var Buffer: TValueBuffer): Boolean;
 var
@@ -2948,13 +2988,15 @@ var
 begin
   if Assigned(Buffer) then
     Move(TRecordBuffer(CurrentBuffer)[GetFieldOffset(Field)], Buffer[0], FieldDataSize(Field));
-  // Show null dates as blanks
-  if ((Field is TDateTimeField) or (Field is TDateField) or (Field is TTimeField))
-    and Assigned(Buffer) then
+  // Show null dates as blanks: the value is checked also when Buffer is nil
+  // (TField.IsNull). TDateField and TTimeField descend from TDateTimeField.
+  if (Field is TDateTimeField) and (Assigned(Buffer) or
+    (State in [dsEdit, dsInsert]) or (RecordCount > 0)) then
   begin
-    Move(Buffer[0], D, SizeOf(TDateTimeRec));
-    //Result := (D.Date <> 0) and (D.Time <> 0); WRONG TEST, FAIL WITH DATE 30/09/1974!
-    Result := (D.DateTime <> 0);
+    FillChar(D, SizeOf(D), 0);
+    Move(TRecordBuffer(CurrentBuffer)[GetFieldOffset(Field)], D,
+      DateTimeRecDataSize(Field));
+    Result := IsDateTimeRecAssigned(Field, D);
   end else
     Result := (State in [dsEdit, dsInsert]) or (RecordCount > 0);
 end;
@@ -2966,13 +3008,15 @@ var
 begin
   if Assigned(Buffer) then
     Move(TRecordBuffer(CurrentBuffer)[GetFieldOffset(Field)], Buffer^, FieldDataSize(Field));
-  // Show null dates as blanks
-  if ((Field is TDateTimeField) or (Field is TDateField) or (Field is TTimeField))
-    and Assigned(Buffer) then
+  // Show null dates as blanks: the value is checked also when Buffer is nil
+  // (TField.IsNull). TDateField and TTimeField descend from TDateTimeField.
+  if (Field is TDateTimeField) and (Assigned(Buffer) or
+    (State in [dsEdit, dsInsert]) or (RecordCount > 0)) then
   begin
-    D := TDateTimeRec(Buffer^);
-    //Result := (D.Date <> 0) and (D.Time <> 0); WRONG TEST, FAIL WITH DATE 30/09/1974!
-    Result := (D.DateTime <> 0);
+    FillChar(D, SizeOf(D), 0);
+    Move(TRecordBuffer(CurrentBuffer)[GetFieldOffset(Field)], D,
+      DateTimeRecDataSize(Field));
+    Result := IsDateTimeRecAssigned(Field, D);
   end else
     Result := (State in [dsEdit, dsInsert]) or (RecordCount > 0);
 end;
@@ -3464,6 +3508,8 @@ begin
       InternalRemoveObject(FNewObject);
     end else if FNewObject is TInstantObject then
       TInstantObject(FNewObject).Free;
+  // The pending new object (if any) has been removed or freed
+  FNewObject := nil;
   if ObjectCount = 0 then
     ClearRecord(ActiveBuffer);
 end;
@@ -3620,13 +3666,15 @@ end;
 function TInstantCustomExposer.InternalInsertObject(ARecNo: Integer;
   AObject: TObject): Integer;
 begin
-  Result := Pred(ARecNo);
-  if Result >= 0 then
+  // No current record (e.g. empty dataset): add the object
+  if ARecNo <= 0 then
   begin
-    Result := Accessor.InsertObject(Result, AObject);
-    if Result <> -1 then
-      FRecNo := Succ(Result);
+    Result := InternalAddObject(AObject);
+    Exit;
   end;
+  Result := Accessor.InsertObject(Pred(ARecNo), AObject);
+  if Result <> -1 then
+    FRecNo := Succ(Result);
 end;
 
 procedure TInstantCustomExposer.InternalLast;
@@ -3672,6 +3720,8 @@ begin
   if (State = dsInsert) and (eoDeferInsert in Options) then
     PutObject(ActiveBuffer, AObject, False);
   AutoStore(AObject);
+  // The new object (if any) is no longer pending
+  FNewObject := nil;
   NewPos := Accessor.RepositionObject(AObject);
   if NewPos >= 0 then
     FRecNo := Succ(NewPos);
@@ -3764,8 +3814,6 @@ var
   Metadata: TInstantAttributeMetadata;
 
   function InstantStrToCharSet(const Str: AnsiString): TFieldChars;
-  const
-    Dots: array[0..1] of Char = '..';
   var
     I, J: Integer;
   begin
@@ -3773,12 +3821,14 @@ var
     I := 1;
     while I <= Length(Str) do
     begin
-      if CompareMem(@Str[I], @Dots, Length(Dots)) and
-        (I > 1) and (Length(Str) > I + 1) then
+      // Range 'x..y': compare the AnsiChars directly (a Char/WideChar
+      // constant compared with CompareMem never matches an AnsiString)
+      if (I > 1) and (Length(Str) > I + 1) and
+        (Str[I] = '.') and (Str[I + 1] = '.') then
       begin
         for J := Ord(Str[I - 1]) to Ord(Str[I + 2]) do
-          Result := Result + [Chr(J)];
-        Inc(I, Length(Dots));
+          Result := Result + [AnsiChar(J)];
+        Inc(I, 2);
       end
       else
       begin
@@ -3865,8 +3915,9 @@ begin
         begin
           U_S := String(Value);
           Len := Length(U_S)*SizeOf(Char);
-          if Len >= FieldDataSize(Field) then
-            Len := Pred(FieldDataSize(Field));
+          // Truncate to whole chars, leaving room for the #0 terminator
+          if Len > FieldDataSize(Field) - SizeOf(Char) then
+            Len := ((FieldDataSize(Field) div SizeOf(Char)) - 1) * SizeOf(Char);
           if Len > 0 then
             Move(U_S[1], Buffer^, Len);
         end;
@@ -3999,6 +4050,8 @@ function TInstantCustomExposer.Locate(const KeyFields: string;
 var
   CompareOptions: TInstantCompareOptions;
 begin
+  // Post (or cancel) pending changes before moving, like TDataSet does
+  CheckBrowseMode;
   DoBeforeScroll;
   CompareOptions := [];
   if loCaseInsensitive in Options then
@@ -4013,6 +4066,8 @@ function TInstantCustomExposer.LocateObject(const KeyFields: string;
 var
   Index: Integer;
 begin
+  if Active then
+    CheckBrowseMode;
   if HasSubject then
   begin
     Index := Accessor.FindObject(KeyFields, KeyValues, Options);
@@ -4027,6 +4082,8 @@ function TInstantCustomExposer.LocateObject(AObject: TObject): Boolean;
 var
   Index: Integer;
 begin
+  if Active then
+    CheckBrowseMode;
   Index := IndexOfObject(AObject);
   Result := Index <> -1;
   if Result then
@@ -4573,6 +4630,7 @@ procedure TInstantCustomExposer.SetRecNo(Value: Integer);
 begin
   if FRecNo <> Value then
   begin
+    CheckBrowseMode;
     DoBeforeScroll;
     FRecNo := Value;
     Resync([rmCenter]);
@@ -5347,6 +5405,8 @@ function TInstantBlobStream.Write(const Buffer; Count: Integer): Longint;
 begin
   if Assigned(Attribute) then
   begin
+    // Save the original value (for Cancel) also in bmReadWrite mode
+    Exposer.RecordBuffer.RegisterField(Field);  // Friend class
     Result := Attribute.WriteBuffer(Buffer, Position, Count);
     Inc(FPosition, Result);
     Changed;

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Accessor Classes
  *)

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantAttributeMetadata
  *)
@@ -104,6 +104,8 @@ type
     procedure TestCheckIsIndexed;
     procedure TestIsAttributeClass;
     procedure TestAttributeValidation;
+    procedure TestAssignResetsValidator;
+    procedure TestValidCharsRangeStartRepeated;
   end;
 
   // Test methods for class TInstantAttributeMetadatas
@@ -249,7 +251,7 @@ begin
   FInstantAttributeMetadata.StorageName := 'StorageName';
   FInstantAttributeMetadata.StorageKind := skEmbedded;
   FInstantAttributeMetadata.ExternalStorageName := 'ExternalStorageName';
-  FInstantAttributeMetadata.ValidCharsString := 'a..y0..9� ';
+  FInstantAttributeMetadata.ValidCharsString := 'a..y0..9€ ';
 end;
 
 procedure TestTInstantAttributeMetadata.TearDown;
@@ -374,6 +376,56 @@ begin
       FTempAttr.AsString := 'only valid chars';
       AssertException(EInstantValidationError, SetInvalidValueInTempAttr);
       AssertEquals('AsString', 'only valid chars', FTempAttr.AsString);
+    finally
+      FreeAndNil(FTempAttr);
+    end;
+  finally
+    vObject.Free;
+  end;
+end;
+
+procedure TestTInstantAttributeMetadata.TestAssignResetsValidator;
+var
+  vObject: TInstantObject;
+  vSource: TInstantAttributeMetadata;
+begin
+  // After Assign the validation must follow the new valid chars, not the
+  // validator created for the previous ones
+  vObject := TInstantObject.Create(FConn);
+  vSource := TInstantAttributeMetadata.Create(nil);
+  try
+    FTempAttr := FInstantAttributeMetadata.CreateAttribute(vObject)
+      as TInstantAttribute;
+    try
+      FTempAttr.AsString := 'only valid chars'; // creates the validator
+      vSource.Assign(FInstantAttributeMetadata);
+      vSource.ValidCharsString := 'a..z ';
+      FInstantAttributeMetadata.Assign(vSource);
+      FTempAttr.AsString := 'char z allowed now';
+      AssertEquals('AsString', 'char z allowed now', FTempAttr.AsString);
+    finally
+      FreeAndNil(FTempAttr);
+    end;
+  finally
+    vSource.Free;
+    vObject.Free;
+  end;
+end;
+
+procedure TestTInstantAttributeMetadata.TestValidCharsRangeStartRepeated;
+var
+  vObject: TInstantObject;
+begin
+  // In 'aBa..z' the start of the range ('a') was already listed: 'B' must
+  // stay valid
+  vObject := TInstantObject.Create(FConn);
+  try
+    FInstantAttributeMetadata.ValidCharsString := 'aBa..z';
+    FTempAttr := FInstantAttributeMetadata.CreateAttribute(vObject)
+      as TInstantAttribute;
+    try
+      FTempAttr.AsString := 'Bab';
+      AssertEquals('AsString', 'Bab', FTempAttr.AsString);
     finally
       FreeAndNil(FTempAttr);
     end;

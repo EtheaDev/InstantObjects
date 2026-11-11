@@ -1,4 +1,4 @@
-program BuildPrimerDatabase;
+﻿program BuildPrimerDatabase;
 
 {$APPTYPE CONSOLE}
 

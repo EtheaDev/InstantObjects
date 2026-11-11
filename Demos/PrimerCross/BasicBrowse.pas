@@ -1,4 +1,4 @@
-unit BasicBrowse;
+﻿unit BasicBrowse;
 
 interface
 

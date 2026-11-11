@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestModel
  *)
@@ -192,7 +192,8 @@ type
     Phones: Parts(TPhone);
     Projects: References(TProject) external 'Contact_Projects';
     ExternalAddress: Part(TExternalAddress) external;
-    ExternalPhones: Parts(TExternalPhone) external 'Contact_ExternalPhones'; }
+    ExternalPhones: Parts(TExternalPhone) external 'Contact_ExternalPhones';
+    ObjectTimeStamp: TimeStamp; }
     _Address: TInstantPart;
     {$IFDEF DELPHI_NEON}[NeonInclude, NeonProperty('Category')]{$ENDIF}
     _Category: TInstantReference;
@@ -205,11 +206,13 @@ type
     _Phones: TInstantParts;
     {$IFDEF DELPHI_NEON}[NeonInclude, NeonProperty('Country')]{$ENDIF}
     _Projects: TInstantReferences;
+    _ObjectTimeStamp: TInstantTimeStamp;
   private
     function GetAddress: TAddress;
     function GetCategory: TCategory;
     function GetCity: string;
     function GetExternalPartCount: Integer;
+    function GetObjectTimeStamp: TDateTime;
     function GetExternalPhones(Index: Integer): TExternalPhone;
     function GetMainPhoneNumber: string;
     function GetName: string;
@@ -271,6 +274,8 @@ type
         write SetMainPhoneNumber;
     property Name: string read GetName write SetName;
     property ExternalAddress: TExternalAddress read GeTExternalAddress write SeTExternalAddress;
+    // When the contact has been stored (created or changed) the last time
+    property ObjectTimeStamp: TDateTime read GetObjectTimeStamp;
   end;
 
   TContactFilter = class(TContact)
@@ -290,7 +295,7 @@ type
     Emails: Parts(TEmail);
     Employer: Reference(TCompany);
     Picture: Blob;
-    Salary: Currency valid ',.0..9�';
+    Salary: Currency valid ',.0..9€';
     Employed: Boolean;
     AL_hours: Float;
     EmploymentDate: Date;
@@ -694,10 +699,21 @@ type
 var
   TestUseUnicode: Boolean;
 
+// Deletes the folder of the XML test data, so that a test starts from an
+// empty storage: the XML broker, as the SQL brokers, does not allow to store
+// a new object with the Id of an object already stored
+procedure ClearXMLTestData(const ARootFolder: string);
+
 implementation
 
 uses
-  SysUtils, InstantUtils, InstantMetadata;
+  SysUtils, System.IOUtils, InstantUtils, InstantMetadata;
+
+procedure ClearXMLTestData(const ARootFolder: string);
+begin
+  if TDirectory.Exists(ARootFolder) then
+    TDirectory.Delete(ARootFolder, True);
+end;
 
 { TAddress }
 {$IFDEF WINLINUX64}
@@ -1333,6 +1349,12 @@ begin
     raise Exception.Create('Contact name required');
   inherited;
   City := Address.City;
+  _ObjectTimeStamp.Value := Now;
+end;
+
+function TContact.GetObjectTimeStamp: TDateTime;
+begin
+  Result := _ObjectTimeStamp.Value;
 end;
 
 procedure TContact.ClearExternalPhones;

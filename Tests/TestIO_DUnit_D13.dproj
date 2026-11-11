@@ -5,7 +5,7 @@
         <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
         <DCC_DCCCompiler>DCC32</DCC_DCCCompiler>
         <DCC_DependencyCheckOutputName>TestIO_DXE2.exe</DCC_DependencyCheckOutputName>
-        <ProjectVersion>20.4</ProjectVersion>
+        <ProjectVersion>20.5</ProjectVersion>
         <Config Condition="'$(Config)'==''">Debug</Config>
         <Base>True</Base>
         <AppType>Application</AppType>
@@ -71,7 +71,7 @@
         <DCC_DebugDCUs>true</DCC_DebugDCUs>
         <DCC_DependencyCheckOutputName>TestIO_DXE2.exe</DCC_DependencyCheckOutputName>
         <DCC_DcuOutput>..\Dcu\$(Platform)\$(Config)</DCC_DcuOutput>
-        <Icon_MainIcon>IO_icon_32x32.ico</Icon_MainIcon>
+        <Icon_MainIcon>IO_icon_multires.ico</Icon_MainIcon>
         <UWP_DelphiLogo44>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_44.png</UWP_DelphiLogo44>
         <UWP_DelphiLogo150>$(BDS)\bin\Artwork\Windows\UWP\delphi_UwpDefault_150.png</UWP_DelphiLogo150>
         <DCC_Define>DUNITX_TESTS;$(DCC_Define)</DCC_Define>
@@ -158,6 +158,7 @@
         <DCCReference Include="TestInstantInteger.pas"/>
         <DCCReference Include="TestInstantString.pas"/>
         <DCCReference Include="TestInstantDateTime.pas"/>
+        <DCCReference Include="TestInstantTimeStamp.pas"/>
         <DCCReference Include="TestInstantDate.pas"/>
         <DCCReference Include="TestInstantTime.pas"/>
         <DCCReference Include="TestInstantBoolean.pas"/>
@@ -179,6 +180,16 @@
         <DCCReference Include="TestInstantCode.pas"/>
         <DCCReference Include="TestInstantSelector.pas"/>
         <DCCReference Include="TestInstantExposer.pas"/>
+        <DCCReference Include="TestInstantCommand.pas"/>
+        <DCCReference Include="TestInstantNavigationalQuery.pas"/>
+        <DCCReference Include="TestInstantSQLQuery.pas"/>
+        <DCCReference Include="TestInstantRefreshAll.pas"/>
+        <DCCReference Include="TestInstantPump.pas"/>
+        <DCCReference Include="TestInstantCrossConnectorAssign.pas"/>
+        <DCCReference Include="TestInstantDBBuild.pas"/>
+        <DCCReference Include="TestInstantUtils.pas"/>
+        <DCCReference Include="TestInstantDBEvolution.pas"/>
+        <DCCReference Include="TestInstantForEachAttribute.pas"/>
         <BuildConfiguration Include="Base">
             <Key>Base</Key>
         </BuildConfiguration>

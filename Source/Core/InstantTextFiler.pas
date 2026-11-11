@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Text Reader/Writer
  *)
@@ -372,6 +372,12 @@ begin
     else
       Break;
   end;
+  // The match can end exactly at the end of the text
+  if I > Length(Str) then
+  begin
+    Result := True;
+    Exit;
+  end;
   Position := SavePos;
   Result := False;
 end;
@@ -380,11 +386,12 @@ function TInstantTextReader.ReadNext(const Str: string;
   StopBefore: Boolean): string;
 var
   Ch: Char;
-  I: Integer;
+  I, MatchStartLen: Integer;
   SavePos, StartPos: TInstantTextPos;
 begin
   Result := '';
   I := 1;
+  MatchStartLen := 0;
   StartPos := Position;
   while not Eof and (I <= Length(Str)) do
   begin
@@ -400,10 +407,21 @@ begin
       if InstantMatchChars(Ch, Str[I], True) then
       begin
         if I = 1 then
+        begin
           StartPos := SavePos;
+          MatchStartLen := Length(Result);
+        end;
         Inc(I)
-      end else
+      end
+      else if I > 1 then
+      begin
+        // A partial match failed: restart from the char that follows the
+        // start of the partial match (e.g. "ab" in "aab")
+        Position := StartPos;
+        ReadChar;
+        SetLength(Result, MatchStartLen);
         I := 1;
+      end;
     end;
   end;
   if (I > Length(Str)) and StopBefore then
@@ -433,6 +451,7 @@ function TInstantTextReader.ReadString: string;
 var
   Ch, Delimiter: Char;
   SavePos: TInstantTextPos;
+  Terminated: Boolean;
 begin
   Result := '';
   SavePos := Position;
@@ -441,6 +460,7 @@ begin
   if IsStringDelimiter(Ch) then
   begin
     Delimiter := Ch;
+    Terminated := False;
     while not Eof do
     begin
       Result := Result + Ch;
@@ -451,9 +471,15 @@ begin
         if NextChar = Delimiter then
           Ch := ReadChar
         else
+        begin
+          Terminated := True;
           Break;
+        end;
       end;
     end;
+    // End of text reached before the closing delimiter
+    if not Terminated then
+      raise EInstantError.CreateFmt(SUnterminatedString, [Result + Ch]);
   end else
     Position := SavePos;
 end;

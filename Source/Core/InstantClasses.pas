@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Classes
  *)
@@ -24,7 +24,7 @@
  * the Initial Developer. All Rights Reserved.
  *
  * Contributor(s):
- * Carlo Barazzetta, Adrea Petrelli, Marco Cant�, Nando Dessena, Uberto Barbini,
+ * Carlo Barazzetta, Adrea Petrelli, Marco Cantù, Nando Dessena, Uberto Barbini,
  * Riceball Lee, Brian Andersen
  *
  * ***** END LICENSE BLOCK ***** *)
@@ -519,7 +519,7 @@ begin
     try
       StringStream := TStringStream.Create('', TEncoding.UTF8);
       try
-        StringStream.CopyFrom(Stream, Stream.Size);
+        StringStream.CopyFrom(Stream, Stream.Size - Stream.Position);
         UStringStream := TStringStream.Create(StringStream.DataString, TEncoding.Unicode);
         try
           UStringStream.Position := 0;
@@ -541,7 +541,7 @@ begin
   begin
     StringStream := TStringStream.Create('', TEncoding.UTF8);
     try
-      StringStream.CopyFrom(Stream, Stream.Size);
+      StringStream.CopyFrom(Stream, Stream.Size - Stream.Position);
       Result := JSONToPersistentObject(StringStream.datastring, AObject);
     finally
       StringStream.Free;
@@ -904,9 +904,9 @@ end;
 
 procedure TInstantOwnedCollection.Assign(Source: TPersistent);
 begin
+  // Copies the items only: the owner of this collection must not change,
+  // otherwise it would point to the source's owner (possibly freed later).
   inherited;
-  if Source is TInstantOwnedCollection then
-    FOwner := TInstantOwnedCollection(Source).FOwner;
 end;
 
 constructor TInstantOwnedCollection.Create(AOwner: TPersistent;

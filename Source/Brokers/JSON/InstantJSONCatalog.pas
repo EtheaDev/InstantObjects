@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects DBEvolver Support
  *   JSON Catalog
  *)

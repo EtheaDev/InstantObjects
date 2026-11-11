@@ -68,6 +68,17 @@ type
     procedure TestStoreAndRetrievePerson;
     procedure TestStoreAndRetrievePicture;
     procedure TestStoreAndRetrieveContactPhones;
+    procedure TestValidCharsRange;
+    procedure TestLongStringTruncation;
+    procedure TestEmptyDateAndTimeFields;
+    procedure TestInsertObjectIntoEmpty;
+    procedure TestOptionsAfterInsert;
+    procedure TestIncludeFieldNames;
+    procedure TestCancelBlobReadWrite;
+  private
+    FIncludeFieldNames: string;
+    procedure RecordIncludeField(Sender: TObject; const FieldName: string;
+      var Include: Boolean);
   end;
 
 implementation
@@ -93,6 +104,7 @@ procedure TTestExposer.SetUp;
 begin
   FAcc := TXMLFilesAccessor.Create(nil);
   FAcc.RootFolder := ExtractFilePath(ParamStr(0)) + 'XMLTestData';
+  ClearXMLTestData(FAcc.RootFolder);
   ForceDirectories(FAcc.RootFolder);
   FConn := TInstantXMLConnector.Create(nil);
   FConn.Connection := FAcc;
@@ -255,6 +267,196 @@ begin
     end;
   finally
     FreeAndNil(LCategory);
+  end;
+end;
+
+procedure TTestExposer.TestValidCharsRange;
+var
+  LField: TField;
+begin
+  // A ValidChars range like 'A..Z' must expand to every char of the range,
+  // not just to the three chars 'A', '.', 'Z'.
+  InstantModel.ClassMetadatas.Find('TCategory').AttributeMetadatas.
+    Find('Name').ValidCharsString := 'A..Z';
+  FExp.Mode := amObject;
+  FExp.Subject := FCategory;
+  FExp.Open;
+  LField := FExp.FieldByName('Name');
+  AssertTrue('A must be valid', CharInSet('A', LField.ValidChars));
+  AssertTrue('M must be valid', CharInSet('M', LField.ValidChars));
+  AssertTrue('Z must be valid', CharInSet('Z', LField.ValidChars));
+  AssertFalse('a must not be valid', CharInSet('a', LField.ValidChars));
+  AssertFalse('. must not be valid', CharInSet('.', LField.ValidChars));
+end;
+
+procedure TTestExposer.TestLongStringTruncation;
+var
+  LField: TField;
+  LLong: string;
+begin
+  // A value longer than the field size must be truncated to exactly Size
+  // chars, with a proper terminator (no half char, no garbage).
+  LLong := StringOfChar('X', 40);
+  FCategory.Name := LLong;
+  FExp.Mode := amObject;
+  FExp.Subject := FCategory;
+  FExp.Open;
+  LField := FExp.FieldByName('Name');
+  AssertEquals('Field size', 30, LField.Size);
+  AssertEquals('Field value', Copy(LLong, 1, LField.Size), LField.AsString);
+end;
+
+procedure TTestExposer.TestEmptyDateAndTimeFields;
+var
+  LPerson: TPerson;
+  I: Integer;
+begin
+  // Date and Time fields store 4 bytes: an empty value must be reported as
+  // null (reading 8 bytes picks up garbage after the value buffer)
+  LPerson := TPerson.Create(FConn);
+  try
+    LPerson.EmploymentDate := 0;
+    LPerson.BirthTime := 0;
+    FExp.Mode := amObject;
+    FExp.Subject := LPerson;
+    FExp.Open;
+    for I := 1 to 50 do
+    begin
+      AssertTrue('Empty date not null', FExp.FieldByName('EmploymentDate').IsNull);
+      AssertTrue('Empty time not null', FExp.FieldByName('BirthTime').IsNull);
+    end;
+    FExp.Close;
+    LPerson.EmploymentDate := EncodeDate(2026, 11, 10);
+    FExp.Open;
+    AssertFalse('Date null', FExp.FieldByName('EmploymentDate').IsNull);
+    AssertEquals('Date value', EncodeDate(2026, 11, 10),
+      FExp.FieldByName('EmploymentDate').AsDateTime);
+    FExp.Close;
+  finally
+    LPerson.Free;
+  end;
+end;
+
+procedure TTestExposer.TestInsertObjectIntoEmpty;
+var
+  LContact: TContact;
+  LPhone: TPhone;
+begin
+  // InsertObject on an empty dataset (RecNo = 0) must insert the object,
+  // not ignore it silently
+  LContact := TContact.Create(FConn);
+  try
+    FExp.Mode := amContent;
+    FExp.ContainerName := 'Phones';
+    FExp.Subject := LContact;
+    FExp.Open;
+    AssertEquals('Initial records', 0, FExp.RecordCount);
+    LPhone := TPhone.Create(FConn);
+    LPhone.Name := 'Home';
+    FExp.InsertObject(LPhone);
+    AssertEquals('Records after InsertObject', 1, FExp.RecordCount);
+    AssertEquals('Phones in container', 1, LContact.PhoneCount);
+    FExp.Close;
+  finally
+    LContact.Free;
+  end;
+end;
+
+procedure TTestExposer.TestOptionsAfterInsert;
+var
+  LContact: TContact;
+  LRaised: string;
+begin
+  // After an Insert has been posted (or cancelled) the exposer has no
+  // pending new object: Options can be changed again
+  LContact := TContact.Create(FConn);
+  try
+    FExp.Options := [];
+    FExp.Mode := amContent;
+    FExp.ContainerName := 'Phones';
+    FExp.Subject := LContact;
+    FExp.Open;
+    FExp.Insert;
+    FExp.FieldByName('Name').AsString := 'Home';
+    FExp.Post;
+    FExp.Insert;
+    FExp.Cancel;
+    LRaised := '';
+    try
+      FExp.Options := [eoAutoApply];
+    except
+      on E: Exception do
+        LRaised := E.Message;
+    end;
+    AssertEquals('Unexpected exception', '', LRaised);
+    FExp.Close;
+  finally
+    LContact.Free;
+  end;
+end;
+
+procedure TTestExposer.RecordIncludeField(Sender: TObject;
+  const FieldName: string; var Include: Boolean);
+begin
+  FIncludeFieldNames := FIncludeFieldNames + FieldName + ';';
+end;
+
+procedure TTestExposer.TestIncludeFieldNames;
+var
+  LPerson: TPerson;
+begin
+  // The field names passed to OnIncludeField for a repeated (circular)
+  // object relation must be well formed: no ".." and no leading "."
+  // (TPerson.ExternalAddress -> TExternalAddress.Site_Contact -> TPerson)
+  LPerson := TPerson.Create(FConn);
+  try
+    FIncludeFieldNames := '';
+    FExp.FieldOptions := [foObjects, foThorough];
+    FExp.OnIncludeField := RecordIncludeField;
+    FExp.Mode := amObject;
+    FExp.Subject := LPerson;
+    FExp.Open;
+    FExp.Close;
+    AssertTrue('OnIncludeField not called for the circular relation',
+      Pos('ExternalAddress.Site_Contact', FIncludeFieldNames) > 0);
+    AssertEquals('Names with ".."', 0, Pos('..', FIncludeFieldNames));
+    AssertTrue('Name starting with "."', (Pos(';.', FIncludeFieldNames) = 0)
+      and (Copy(FIncludeFieldNames, 1, 1) <> '.'));
+  finally
+    FExp.OnIncludeField := nil;
+    LPerson.Free;
+  end;
+end;
+
+procedure TTestExposer.TestCancelBlobReadWrite;
+var
+  LPerson: TPerson;
+  LStream: TStream;
+  LData: RawByteString;
+begin
+  // Cancel must undo a blob changed through a bmReadWrite blob stream,
+  // like it does with bmWrite
+  LPerson := TPerson.Create(FConn);
+  try
+    LPerson._Picture.AsString := 'ABC';
+    FExp.Mode := amObject;
+    FExp.Subject := LPerson;
+    FExp.Open;
+    FExp.Edit;
+    LStream := FExp.CreateBlobStream(FExp.FieldByName('Picture'), bmReadWrite);
+    try
+      LData := 'XYZ';
+      LStream.Position := 0;
+      LStream.WriteBuffer(LData[1], Length(LData));
+    finally
+      LStream.Free;
+    end;
+    AssertEquals('Blob written', 'XYZ', LPerson._Picture.AsString);
+    FExp.Cancel;
+    AssertEquals('Blob after Cancel', 'ABC', LPerson._Picture.AsString);
+    FExp.Close;
+  finally
+    LPerson.Free;
   end;
 end;
 

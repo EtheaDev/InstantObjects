@@ -1,4 +1,4 @@
-(*
+ï»¿(*
  *   InstantObject with WiRL REST Library
  *   Server.Resources.Base
  *)
@@ -36,17 +36,17 @@ resourcestring
   EMPTY_CLASSNAME = 'ClassName vuoto';
   WRONG_CLASSNAME = 'ClassName "%s" non corretta';
   MISSED_OBJECT_IN_BODY = 'Nessun oggetto presente nel Body della Request';
-  OBJECT_ALREADY_EXISTS = 'L''oggetto Class: "%s" e Id: "%s" esiste già';
+  OBJECT_ALREADY_EXISTS = 'L''oggetto Class: "%s" e Id: "%s" esiste giÃ ';
   OBJECT_OF_TYPE_NOT_FOUND = 'Oggetto "%s" di tipo "%s" non trovato';
   OBJECT_NOT_FOUND = 'Oggetto Classe:"%s" e Id:"%s" non trovato';
   CLASS_NOT_FOUND = 'Classe "%s" non trovata';
-  INVALID_CLASS = '"%s" non è un ClassName valido';
+  INVALID_CLASS = '"%s" non Ã¨ un ClassName valido';
   INCOMPATIBLE_IOCLASS = 'InstantObject Class %s incompatibile';
-  IP_ADDR_NOT_WELLFORMED = 'L''indirizzo IP "%s" non è formattato correttamente';
-  FIELD_NOT_SPECIFIED = 'Il campo "%s" non è stato specificato';
-  FIELD_VALUE_TOO_LONG = 'Valore "%s" più lungo di %d caratteri ammessi';
-  WRONG_NUMBER_FIELD = 'Il campo "%s" non è un numero';
-  WRONG_INTEGER_FIELD = 'Il campo "%s" non è un numero intero';
+  IP_ADDR_NOT_WELLFORMED = 'L''indirizzo IP "%s" non Ã¨ formattato correttamente';
+  FIELD_NOT_SPECIFIED = 'Il campo "%s" non Ã¨ stato specificato';
+  FIELD_VALUE_TOO_LONG = 'Valore "%s" piÃ¹ lungo di %d caratteri ammessi';
+  WRONG_NUMBER_FIELD = 'Il campo "%s" non Ã¨ un numero';
+  WRONG_INTEGER_FIELD = 'Il campo "%s" non Ã¨ un numero intero';
   WRONG_AUTH = 'UserName o Password errati';
   CONNECT_OK = 'Connesso con successo!';
   CONNECT_KO = 'Errore: Impossibile connetteri al Database: "%s"';

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Types
  *)
@@ -77,7 +77,8 @@ type
     atReferences,
     atDate,
     atTime,
-    atEnum
+    atEnum,
+    atTimeStamp
     );
   TInstantAttributeCategory = (acUnknown, acSimple, acElement, acContainer);
 
@@ -87,7 +88,7 @@ type
   TInstantPersistence = (peEmbedded, peStored);
 
   TInstantDataType = (dtInteger, dtFloat, dtCurrency, dtBoolean, dtString,
-    dtMemo, dtDateTime, dtBlob, dtDate, dtTime, dtEnum);
+    dtMemo, dtDateTime, dtBlob, dtDate, dtTime, dtEnum, dtTimeStamp);
   TInstantDataTypes = set of TInstantDataType;
   TInstantFieldOption = (foRequired, foIndexed, foUnique, foPrimaryKey, foMultiLanguage);
   TInstantFieldOptions = set of TInstantFieldOption;

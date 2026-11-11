@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Component Registration
  *

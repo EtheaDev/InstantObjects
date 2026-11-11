@@ -1,4 +1,4 @@
-unit UbMockObject;
+﻿unit UbMockObject;
 
 interface
 

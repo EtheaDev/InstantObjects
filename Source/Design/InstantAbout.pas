@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   About Box
  *)
@@ -45,7 +45,7 @@ uses
   , Vcl.Dialogs
   , Vcl.StdCtrls
   , Vcl.ExtCtrls
-  , InstantDialog
+  , InstantDialog, Vcl.Imaging.pngimage
   ;
 
 type
@@ -73,6 +73,19 @@ uses
 
 {$R *.dfm}
 
+{ Year of the module (exe, dll or bpl) that shows the About box: the copyright
+  ends there, so it never needs a yearly update }
+function ModuleYear: Integer;
+var
+  LDate: TDateTime;
+  LYear, LMonth, LDay: Word;
+begin
+  if not FileAge(GetModuleName(HInstance), LDate) then
+    LDate := Now;
+  DecodeDate(LDate, LYear, LMonth, LDay);
+  Result := LYear;
+end;
+
 procedure TInstantAboutForm.FormCreate(Sender: TObject);
 begin
   inherited;
@@ -87,7 +100,7 @@ begin
     'See the License for the specific language governing rights and limitations under the License.'+sLineBreak+
     'The Original Code is: Seleqt InstantObjects. The Initial Developer of the Original Code is: Seleqt'+sLineBreak+
     'Portions created by the Initial Developer are Copyright (C) 2001-2003 the Initial Developer.'+sLineBreak+
-    'Portions created by Ethea are Copyright (C) 2006-2026 Ethea S.r.l.'+sLineBreak;
+    Format('Portions created by Ethea are Copyright (C) 2006-%d Ethea S.r.l.', [ModuleYear])+sLineBreak;
   BorderStyle := bsDialog;
   //Fonts and sizes
   TitleLabel.Font.Size := 16;

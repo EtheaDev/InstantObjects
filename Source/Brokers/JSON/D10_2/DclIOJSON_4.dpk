@@ -1,4 +1,4 @@
-package DclIOJSON_4;
+﻿package DclIOJSON_4;
 
 {$R *.res}
 {$R '..\InstantJSON.dcr'}

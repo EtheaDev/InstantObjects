@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantBlob
  *)
@@ -54,6 +54,9 @@ type
     procedure TestAssign;
     procedure TestAssignPicture_ToPicture;
     procedure TestAsString;
+    procedure TestAsStringUnicode;
+    procedure TestMemoAsStringUnicode;
+    procedure TestWriteBufferKeepsChanged;
     procedure TestAsVariant;
     procedure TestClear;
     procedure TestLoadDataFromStream_ToStream;
@@ -143,6 +146,48 @@ begin
   FInstantBlob.AsString := 'NewString';
   AssertEquals('NewString', FInstantBlob.Value);
   AssertEquals('NewString', FInstantBlob.AsString);
+end;
+
+procedure TestTInstantBlob.TestAsStringUnicode;
+begin
+  // With UseUnicode the value written to a Blob must be read back unchanged
+  // (SetValue and GetValue must use the same encoding).
+  FConn.UseUnicode := True;
+  FInstantBlob.AsString := 'NewString';
+  AssertEquals('NewString', FInstantBlob.AsString);
+  FInstantBlob.AsString := 'ABC';
+  AssertEquals('ABC', FInstantBlob.AsString);
+end;
+
+procedure TestTInstantBlob.TestMemoAsStringUnicode;
+var
+  vAddress: TAddress;
+begin
+  // A Memo with UseUnicode keeps storing/reading UTF-16 text.
+  FConn.UseUnicode := True;
+  vAddress := TAddress.Create(FConn);
+  try
+    vAddress._Street.AsString := 'Via Citt' + #$00E0 + ' 1';
+    AssertEquals('Via Citt' + #$00E0 + ' 1', vAddress._Street.AsString);
+    AssertEquals('Memo size', Length('Via Citt' + #$00E0 + ' 1') * SizeOf(Char),
+      vAddress._Street.Size);
+  finally
+    vAddress.Free;
+  end;
+end;
+
+procedure TestTInstantBlob.TestWriteBufferKeepsChanged;
+var
+  vData: AnsiString;
+begin
+  // Writing data equal to the current content must not reset a previous
+  // change: the blob is still to be stored
+  FInstantBlob.Unchanged;
+  FInstantBlob.Value := 'Hello';
+  AssertTrue('Changed after Value', FInstantBlob.IsChanged);
+  vData := 'Hello';
+  FInstantBlob.WriteBuffer(vData[1], 0, Length(vData));
+  AssertTrue('Changed after writing the same data', FInstantBlob.IsChanged);
 end;
 
 procedure TestTInstantBlob.TestAsVariant;

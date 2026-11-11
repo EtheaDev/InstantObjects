@@ -1,4 +1,4 @@
-program TestIO_DUnit_D12;
+﻿program TestIO_DUnit_D13;
 
 {$I '..\Source\InstantDefines.inc'}
 
@@ -38,6 +38,7 @@ uses
   TestInstantInteger in 'TestInstantInteger.pas',
   TestInstantString in 'TestInstantString.pas',
   TestInstantDateTime in 'TestInstantDateTime.pas',
+  TestInstantTimeStamp in 'TestInstantTimeStamp.pas',
   TestInstantDate in 'TestInstantDate.pas',
   TestInstantTime in 'TestInstantTime.pas',
   TestInstantBoolean in 'TestInstantBoolean.pas',
@@ -58,7 +59,17 @@ uses
   TestXMLBroker in 'TestXMLBroker.pas',
   TestInstantCode in 'TestInstantCode.pas',
   TestInstantSelector in 'TestInstantSelector.pas',
-  TestInstantExposer in 'TestInstantExposer.pas';
+  TestInstantExposer in 'TestInstantExposer.pas',
+  TestInstantCommand in 'TestInstantCommand.pas',
+  TestInstantNavigationalQuery in 'TestInstantNavigationalQuery.pas',
+  TestInstantSQLQuery in 'TestInstantSQLQuery.pas',
+  TestInstantRefreshAll in 'TestInstantRefreshAll.pas',
+  TestInstantPump in 'TestInstantPump.pas',
+  TestInstantCrossConnectorAssign in 'TestInstantCrossConnectorAssign.pas',
+  TestInstantDBBuild in 'TestInstantDBBuild.pas',
+  TestInstantUtils in 'TestInstantUtils.pas',
+  TestInstantDBEvolution in 'TestInstantDBEvolution.pas',
+  TestInstantForEachAttribute in 'TestInstantForEachAttribute.pas';
 
 {$R *.res}
 {$R *.mdr} {TestModel}

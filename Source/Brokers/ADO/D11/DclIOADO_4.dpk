@@ -1,4 +1,4 @@
-package DclIOADO_4;
+﻿package DclIOADO_4;
 
 {$R *.res}
 {$R '..\InstantADO.dcr'}

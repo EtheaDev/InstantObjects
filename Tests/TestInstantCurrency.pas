@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantCurrency
  *)
@@ -158,9 +158,11 @@ end;
 procedure TestTInstantCurrency.TestReset;
 begin
   AssertNotNull(FInstantCurrency.Metadata);
-  // Metadata.DefaultValue is '';
-  FInstantCurrency.Reset;
+  // Metadata.DefaultValue is '': Reset must clear the value to 0
+  // (consistent with TInstantInteger), not keep the previous 1.3.
   AssertEquals(Currency(1.3), FInstantCurrency.Value);
+  FInstantCurrency.Reset;
+  AssertEquals(Currency(0.0), FInstantCurrency.Value);
 
   FInstantCurrency.Metadata.DefaultValue := '15' +
     FormatSettings.DecimalSeparator + '7';

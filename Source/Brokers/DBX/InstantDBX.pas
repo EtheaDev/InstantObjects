@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   dbExpress Support
  *)
@@ -677,7 +677,8 @@ const
     'BLOB',
     'TIMESTAMP',
     'TIMESTAMP',
-    'INTEGER'
+    'INTEGER',
+    'TIMESTAMP'
     );
 begin
   Result := Types[DataType];
@@ -728,7 +729,8 @@ const
     'IMAGE',
     'DATETIME',
     'DATETIME',
-    'INTEGER');
+    'INTEGER',
+    'DATETIME');
 begin
   Result := Types[DataType];
 end;
@@ -842,7 +844,8 @@ const
     'BLOB',
     'DATE',
     'DATE',
-    'INTEGER');
+    'INTEGER',
+    'DATE');
 begin
   Result := Types[DataType];
 end;
@@ -888,7 +891,8 @@ const
     'BLOB',
     'DATE',
     'DATE',
-    'INTEGER');
+    'INTEGER',
+    'DATE');
 begin
   Result := Types[DataType];
 end;
@@ -909,7 +913,8 @@ const
     'BLOB (1000 K)',
     'TIMESTAMP',
     'TIMESTAMP',
-    'INTEGER');
+    'INTEGER',
+    'TIMESTAMP');
 begin
   Result := Types[DataType];
 end;
@@ -953,7 +958,8 @@ const
     'BLOB',
     'DATE',
     'TIME',
-    'INTEGER');
+    'INTEGER',
+    'DATETIME');
 begin
   Result := Types[DataType];
 end;

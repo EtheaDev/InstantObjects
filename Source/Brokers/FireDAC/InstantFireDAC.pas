@@ -1,4 +1,4 @@
-(*
+ï»¿(*
  *   InstantObjects
  *   Embarcadero FireDAC Support
  *)
@@ -210,10 +210,19 @@ type
   { MS SQL Server broker }
 
   {$IFDEF MSSQL_SUPPORT}
+  TInstantFireDACMSSQLGenerator = class(TInstantSQLGenerator)
+  protected
+    // MS SQL Server syntax: ALTER COLUMN <name> <type> (no TYPE keyword)
+    function InternalGenerateAlterFieldSQL(OldMetadata,
+      NewMetadata: TInstantFieldMetadata): string; override;
+  end;
+
   TInstantFireDACMSSQLBroker = class(TInstantFireDACBroker)
   protected
     function InternalDataTypeToColumnType(DataType: TInstantDataType): string; override;
     function UseBooleanFields: Boolean; override;
+  public
+    class function GeneratorClass: TInstantSQLGeneratorClass; override;
   end;
   {$ENDIF}
 
@@ -274,7 +283,7 @@ type
 
   {$IFDEF SQLITE_SUPPORT}
 
-  //SQLite doesn´t support ALTER TABLE. Spport for ADD COLUMN, ALTER COLUMN and
+  //SQLite doesnÂ´t support ALTER TABLE. Spport for ADD COLUMN, ALTER COLUMN and
   //DROP COLUMN, is emulated with a couple of CREATE TEMP TABLE, INSERT INTO,
   //DROP TABLE, CREATE TABLE, INSERT INTO and finally DROP TABLE
   TInstantDBBuildSQLiteAlterTableSQLCommand = class(TInstantDBBuildSQLCommand)
@@ -1134,7 +1143,8 @@ const
     'IMAGE',
     'DATETIME',
     'DATETIME',
-    'INTEGER');
+    'INTEGER',
+    'DATETIME');
 begin
   Result := Types[DataType];
 end;
@@ -1145,7 +1155,23 @@ begin
 end;
 {$ENDIF}
 
+{ TInstantFireDACMSSQLGenerator }
+
+function TInstantFireDACMSSQLGenerator.InternalGenerateAlterFieldSQL(
+  OldMetadata, NewMetadata: TInstantFieldMetadata): string;
+begin
+  Result := Format('ALTER TABLE %s ALTER COLUMN %s %s',
+    [EmbraceTable(OldMetadata.TableMetadata.Name),
+     EmbraceField(OldMetadata.Name),
+     Broker.DataTypeToColumnType(NewMetadata.DataType, NewMetadata.Size)]);
+end;
+
 { TInstantFireDACMSSQLBroker }
+
+class function TInstantFireDACMSSQLBroker.GeneratorClass: TInstantSQLGeneratorClass;
+begin
+  Result := TInstantFireDACMSSQLGenerator;
+end;
 
 {$IFDEF MSSQL_SUPPORT}
 function TInstantFireDACMSSQLBroker.InternalDataTypeToColumnType(
@@ -1158,11 +1184,12 @@ const
     'BIT',
     'VARCHAR',
     'TEXT',
-    'DATETIME',
+    'DATETIME2(3)',
     'IMAGE',
     'DATETIME',
     'DATETIME',
-    'INTEGER');
+    'INTEGER',
+    'DATETIME2(7)');
 begin
   Result := Types[DataType];
 end;
@@ -1236,7 +1263,8 @@ const
     'BLOB',             //dtBlob
     'TIMESTAMP',        //dtDate
     'TIMESTAMP',        //dtTime
-    'INTEGER');         //dtEnum
+    'INTEGER',       //dtEnum
+    'TIMESTAMP');    //dtTimeStamp
 begin
   Result := Types[DataType];
 end;
@@ -1269,7 +1297,8 @@ const
     'BLOB',         //dtBlob
     'DATE',         //dtDate
     'DATE',         //dtTime
-    'NUMBER(10,0)');//dtEnum
+    'NUMBER(10,0)',  //dtEnum
+    'TIMESTAMP(6)'); //dtTimeStamp
 begin
   Result := Types[DataType];
 end;
@@ -1296,7 +1325,8 @@ const
     'BYTEA',         //dtBlob
     'TIMESTAMP',     //dtDate
     'TIMESTAMP',     //dtTime
-    'INTEGER');      //dtEnum
+    'INTEGER',       //dtEnum
+    'TIMESTAMP(6)'); //dtTimeStamp
 begin
   Result := Types[DataType];
 end;
@@ -1342,7 +1372,8 @@ const
     'BLOB',          //dtBlob
     'DATE',          //dtDate
     'TIME',          //dtTime
-    'INTEGER');      //dtEnum
+    'INTEGER',       //dtEnum
+    'DATETIME(6)');  //dtTimeStamp
 begin
   Result := Types[DataType];
 end;
@@ -1491,7 +1522,7 @@ begin
     try
       Execute(GenerateDropTableSQL(NewTableMetadata));
     except
-      //Safe if NewTable doesn´t exist
+      //Safe if NewTable doesnÂ´t exist
     end;
     Execute(GenerateCreateTableSQL(OldTableMetadata));
     Execute(GenerateInsertFromSelectSQL(FTmpTableMD, OldTableMetadata));
@@ -1572,7 +1603,8 @@ const
     'BLOB',          //dtBlob
     'TIMESTAMP',     //dtDate
     'TIMESTAMP',     //dtTime
-    'INTEGER');      //dtEnum
+    'INTEGER',       //dtEnum
+    'TIMESTAMP');    //dtTimeStamp
 begin
   Result := Types[DataType];
 end;

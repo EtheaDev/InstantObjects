@@ -57,12 +57,17 @@ type
     [Test]
     procedure TestStoreAndRetrieveContact;
     procedure TestOrderBy;
+    procedure TestDisposeAfterIdChange;
+    procedure TestDisposeLockedFile;
+    procedure TestTimeStampStoreAndRetrieve;
+    procedure TestInsertDuplicateIdRaises;
+    procedure TestChangeIdToExistingRaises;
   end;
 
 implementation
 
 uses
-  System.Classes,
+  System.Classes, System.DateUtils,
   SysUtils, ShellAPI, InstantPersistence, TestModel;
 
 { TTestXMLBroker }
@@ -109,6 +114,58 @@ begin
   FreeAndNil(FConn);
   DelTree(FAcc.RootFolder);
   FreeAndNil(FAcc);
+end;
+
+procedure TTestXMLBroker.TestDisposeAfterIdChange;
+var
+  LCat: TCategory;
+begin
+  // Dispose must delete the stored file (PersistentId), also when the Id
+  // has been changed in memory
+  LCat := TCategory.Create(FConn);
+  try
+    LCat.Id := 'DISP1';
+    LCat.Name := 'ToDispose';
+    LCat.Store;
+    LCat.Id := 'DISP1NEW';
+    LCat.Dispose;
+  finally
+    LCat.Free;
+  end;
+  AssertFalse('Stored file still exists', FileExists(
+    FAcc.GetObjectFileName('Categories', 'TCategory', 'DISP1')));
+end;
+
+procedure TTestXMLBroker.TestDisposeLockedFile;
+var
+  LCat: TCategory;
+  LLock: TFileStream;
+  LRaised: Boolean;
+begin
+  // If the file cannot be deleted, Dispose must fail (not report success
+  // leaving the object in the storage)
+  LCat := TCategory.Create(FConn);
+  try
+    LCat.Id := 'DISP2';
+    LCat.Name := 'Locked';
+    LCat.Store;
+    LLock := TFileStream.Create(FAcc.GetObjectFileName('Categories',
+      'TCategory', 'DISP2'), fmOpenRead or fmShareExclusive);
+    try
+      LRaised := False;
+      try
+        LCat.Dispose;
+      except
+        LRaised := True;
+      end;
+    finally
+      LLock.Free;
+    end;
+    AssertTrue('Dispose did not fail', LRaised);
+    AssertTrue('Object no longer persistent', LCat.IsPersistent);
+  finally
+    LCat.Free;
+  end;
 end;
 
 procedure TTestXMLBroker.TestOrderBy;
@@ -171,6 +228,97 @@ begin
     LQuery.Close;
   finally
     FreeAndNil(LQuery);
+  end;
+end;
+
+procedure TTestXMLBroker.TestInsertDuplicateIdRaises;
+var
+  LCat: TCategory;
+begin
+  // Storing a new object with the Id of an object already stored is a key
+  // violation, as with the SQL brokers: the stored object must not be
+  // overwritten
+  LCat := TCategory.Create(FConn);
+  try
+    LCat.Id := 'DUP1';
+    LCat.Name := 'Original';
+    LCat.Store;
+  finally
+    LCat.Free;
+  end;
+  LCat := TCategory.Create(FConn);
+  try
+    LCat.Id := 'DUP1';
+    LCat.Name := 'Duplicate';
+    Assert.WillRaise(
+      procedure begin
+        LCat.Store;
+      end, EInstantKeyViolation, 'Insert with an existing Id');
+  finally
+    LCat.Free;
+  end;
+  LCat := TCategory.Retrieve('DUP1', False, True, FConn);
+  try
+    AssertNotNull('Stored object lost', LCat);
+    AssertEquals('Stored object overwritten', 'Original', LCat.Name);
+  finally
+    LCat.Free;
+  end;
+end;
+
+procedure TTestXMLBroker.TestChangeIdToExistingRaises;
+var
+  LCatA, LCatB: TCategory;
+begin
+  // Changing the Id of a stored object to the Id of another stored object is
+  // a key violation too
+  LCatA := TCategory.Create(FConn);
+  LCatB := TCategory.Create(FConn);
+  try
+    LCatA.Id := 'CHG_A';
+    LCatA.Name := 'A';
+    LCatA.Store;
+    LCatB.Id := 'CHG_B';
+    LCatB.Name := 'B';
+    LCatB.Store;
+    LCatB.Id := 'CHG_A';
+    Assert.WillRaise(
+      procedure begin
+        LCatB.Store;
+      end, EInstantKeyViolation, 'Id changed to an existing Id');
+  finally
+    LCatB.Free;
+    LCatA.Free;
+  end;
+end;
+
+procedure TTestXMLBroker.TestTimeStampStoreAndRetrieve;
+var
+  c: TContact;
+  LId: string;
+  LStored: TDateTime;
+begin
+  // A TimeStamp attribute (TContact.ObjectTimeStamp, set by BeforeStore) is
+  // stored and read back with its milliseconds
+  c := TContact.Create(FConn);
+  try
+    c.Name := 'Time stamped';
+    c.Store;
+    LId := c.Id;
+    LStored := c.ObjectTimeStamp;
+  finally
+    c.Free;
+  end;
+  AssertTrue('ObjectTimeStamp not set', LStored > 0);
+  c := TContact.Retrieve(LId, False, True, FConn);
+  try
+    AssertNotNull('Object not retrieved', c);
+    AssertEquals('Milliseconds', MilliSecondOf(LStored),
+      MilliSecondOf(c.ObjectTimeStamp));
+    AssertEquals('ObjectTimeStamp', 0,
+      MilliSecondsBetween(LStored, c.ObjectTimeStamp));
+  finally
+    c.Free;
   end;
 end;
 

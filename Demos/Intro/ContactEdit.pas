@@ -1,4 +1,4 @@
-unit ContactEdit;
+﻿unit ContactEdit;
 
 interface
 

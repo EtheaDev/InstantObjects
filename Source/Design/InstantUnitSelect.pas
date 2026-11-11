@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Unit Selection Dialog
  *)

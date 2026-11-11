@@ -1,4 +1,4 @@
-{
+﻿{
     $Id: testreport.pas 234 2024-08-05 15:04:46Z cbarazzetta $
     Copyright (c) 2004, 2005 by Dean Zobec
 

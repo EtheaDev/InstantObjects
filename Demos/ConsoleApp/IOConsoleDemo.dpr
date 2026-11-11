@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects - IOConsoleDemo
  *   Using InstantObjects without user interface
  *

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Database builder Form
  *)

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Basic Wizard Dialog
  *)

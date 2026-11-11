@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantParts
  *)
@@ -70,6 +70,7 @@ type
     procedure TestReset;
     procedure TestSaveObjectsTo_FromStream;
     procedure TestSort;
+    procedure TestSetItems;
   end;
 
   [TestFixture]
@@ -177,6 +178,19 @@ begin
   AssertTrue(vReturnValue <> -1);
   AssertTrue(FInstantParts.IsChanged);
   AssertEquals(4, FInstantParts.Count);
+end;
+
+procedure TestTInstantExtParts.TestSetItems;
+var
+  vExternalPart: TExternalPhone;
+begin
+  // Replacing an external part through Items[] takes ownership of the new
+  // object like Add does (no extra reference) and sets its owner
+  vExternalPart := TExternalPhone.Create(FConn);
+  FInstantParts[1] := vExternalPart;
+  AssertSame('Item', vExternalPart, FInstantParts[1]);
+  AssertEquals('RefCount', 1, vExternalPart.RefCount);
+  AssertSame('Owner', FOwner, vExternalPart.Owner);
 end;
 
 procedure TestTInstantExtParts.TestAddReference;

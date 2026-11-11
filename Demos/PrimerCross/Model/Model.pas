@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   PrimerCross demo:
  *   Model.pas with "internal storage" of Part and Parts
  *
@@ -272,7 +272,8 @@ type
     Category: Reference(TCategory);
     City: String(30) index;
     Name: String(50) index;
-    Phones: Parts(TPhone); }
+    Phones: Parts(TPhone);
+    ObjectTimeStamp: TimeStamp; }
     _Address: TInstantPart;
     {$IFDEF DELPHI_NEON}[NeonInclude, NeonProperty('Category')]{$ENDIF}
     _Category: TInstantReference;
@@ -280,11 +281,13 @@ type
     _Name: TInstantString;
     {$IFDEF DELPHI_NEON}[NeonInclude, NeonProperty('Phones')]{$ENDIF}
     _Phones: TInstantParts;
+    _ObjectTimeStamp: TInstantTimeStamp;
   private
     function GetAddress: TAddress;
     function GetCategory: TCategory;
     function GetCity: string;
     function GetMainPhoneNumber: string;
+    function GetObjectTimeStamp: TDateTime;
     function GetName: string;
     function GetPhoneCount: Integer;
     function GetPhones(Index: Integer): TPhone;
@@ -319,6 +322,8 @@ type
     property City: string read GetCity write SetCity;
     property MainPhoneNumber: string read GetMainPhoneNumber write SetMainPhoneNumber;
     property Name: string read GetName write SetName;
+    // When the contact has been stored (created or changed) the last time
+    property ObjectTimeStamp: TDateTime read GetObjectTimeStamp;
   end;
 
   TContactFilter = class(TContact)
@@ -1010,6 +1015,12 @@ begin
     raise Exception.Create('Contact name required');
   inherited;
   City := Address.City;
+  _ObjectTimeStamp.Value := Now;
+end;
+
+function TContact.GetObjectTimeStamp: TDateTime;
+begin
+  Result := _ObjectTimeStamp.Value;
 end;
 
 procedure TContact.ClearPhones;

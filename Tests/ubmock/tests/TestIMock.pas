@@ -1,4 +1,4 @@
-unit TestIMock;
+﻿unit TestIMock;
 
 interface
 

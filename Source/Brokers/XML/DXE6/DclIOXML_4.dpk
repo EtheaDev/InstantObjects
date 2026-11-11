@@ -1,4 +1,4 @@
-package DclIOXML_4;
+﻿package DclIOXML_4;
 
 {$R *.res}
 {$R '..\InstantXML.dcr'}

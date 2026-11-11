@@ -1,4 +1,4 @@
-program TestIO_DUnit_D11;
+﻿program TestIO_DUnit_D11;
 
 {$I '..\Source\InstantDefines.inc'}
 

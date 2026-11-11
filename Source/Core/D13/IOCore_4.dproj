@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{1BFC638F-A56E-4EDA-B95B-A6B4E8308C08}</ProjectGuid>
         <MainSource>IOCore_4.dpk</MainSource>

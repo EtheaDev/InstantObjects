@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects DBEvolver Support
  *   Embarcadero FireDAC Catalog
  *)
@@ -62,8 +62,10 @@ type
     procedure AddIndexMetadatas(TableMetadata: TInstantTableMetadata;
       const Catalog : string; Schema : string);
     procedure AddTableMetadatas(TableMetadatas: TInstantTableMetadatas);
+    // ColumnScale: for date/time columns, the digits of the fractions of
+    // second (e.g. 7 for DATETIME2(7) on MS SQL Server), if known
     function ColumnTypeToDataType(const ColumnType: TFDDataType;
-      const ColumnLength : variant; out DataType: TInstantDataType;
+      const ColumnLength, ColumnScale: Variant; out DataType: TInstantDataType;
       out AlternateDataTypes: TInstantDataTypes): Boolean;
     function GetBroker: TInstantFireDACBroker;
     function GetConnector: TInstantFireDACConnector;
@@ -101,6 +103,7 @@ var
   IntValue          : integer;
   FieldRow          : TFDDatSRow;
   ColumnLength      : variant;
+  ColumnScale       : variant;
   I                 : integer;
 begin
   ConnMetadata := Connector.Connection.ConnectionMetaDataIntf;
@@ -113,9 +116,11 @@ begin
       FDFieldType   := TFDDataType(FieldRow.GetData('COLUMN_DATATYPE'));
       IntValue      := FieldRow.GetData('COLUMN_ATTRIBUTES');
       ColumnLength  := FieldRow.GetData('COLUMN_LENGTH');
+      ColumnScale   := FieldRow.GetData('COLUMN_SCALE');
       FDFieldAttrib := TFDDataAttributes(pointer(@IntValue)^);
 
-      if ColumnTypeToDataType(FDFieldType, ColumnLength, FieldDataType, FieldAltDataTypes) then
+      if ColumnTypeToDataType(FDFieldType, ColumnLength, ColumnScale,
+        FieldDataType, FieldAltDataTypes) then
         begin
           FieldMetadata := TableMetadata.FieldMetadatas.Add;
           FieldMetadata.Name := FDFieldName;
@@ -271,7 +276,7 @@ begin
 end;
 
 function TInstantFireDACCatalog.ColumnTypeToDataType(const ColumnType: TFDDataType;
-  const ColumnLength : variant; out DataType: TInstantDataType;
+  const ColumnLength, ColumnScale: Variant; out DataType: TInstantDataType;
   out AlternateDataTypes: TInstantDataTypes): Boolean;
 begin
   Result := True;
@@ -297,14 +302,40 @@ begin
           Result := False;
       end;
     FireDAC.Stan.Intf.dtBoolean:       DataType := InstantTypes.dtBoolean;
-    FireDAC.Stan.Intf.dtDateTime:      DataType := InstantTypes.dtDateTime;
+    // Many brokers (e.g. MSSQL) store Date and Time attributes in a
+    // DATETIME/TIMESTAMP column
+    FireDAC.Stan.Intf.dtDateTime,
+    FireDAC.Stan.Intf.dtDateTimeStamp:
+      begin
+        if VarIsOrdinal(ColumnScale) and (Integer(ColumnScale) > 3) then
+        begin
+          // more precise than milliseconds (e.g. DATETIME2(7) on MS SQL
+          // Server): TimeStamp column, good also for DateTime attributes
+          DataType := InstantTypes.dtTimeStamp;
+          Include(AlternateDataTypes, InstantTypes.dtDateTime);
+        end
+        else
+        begin
+          DataType := InstantTypes.dtDateTime;
+          // A column with milliseconds precision (e.g. DATETIME or
+          // DATETIME2(3) on MS SQL Server) is evolved for TimeStamp
+          // attributes; if the precision is unknown, or the database uses the
+          // same column type for both (e.g. TIMESTAMP on Firebird), it is
+          // good also for TimeStamp attributes
+          if not (VarIsOrdinal(ColumnScale) and (Integer(ColumnScale) in [1..3])) then
+            Include(AlternateDataTypes, InstantTypes.dtTimeStamp);
+        end;
+        Include(AlternateDataTypes, InstantTypes.dtDate);
+        Include(AlternateDataTypes, InstantTypes.dtTime);
+      end;
     FireDAC.Stan.Intf.dtTime:          DataType := InstantTypes.dtTime;
     FireDAC.Stan.Intf.dtDate:          DataType := InstantTypes.dtDate;
-    FireDAC.Stan.Intf.dtDateTimeStamp: DataType := InstantTypes.dtDateTime;
     FireDAC.Stan.Intf.dtCurrency:      DataType := InstantTypes.dtCurrency;
     FireDAC.Stan.Intf.dtBCD:           DataType := InstantTypes.dtCurrency;
     FireDAC.Stan.Intf.dtFmtBCD:        DataType := InstantTypes.dtCurrency;
-    FireDAC.Stan.Intf.dtDouble:
+    FireDAC.Stan.Intf.dtDouble,
+    FireDAC.Stan.Intf.dtSingle,
+    FireDAC.Stan.Intf.dtExtended:
       begin
         DataType := InstantTypes.dtFloat;
         Include(AlternateDataTypes, InstantTypes.dtCurrency);
@@ -321,7 +352,12 @@ begin
         DataType := InstantTypes.dtBoolean;
         Include(AlternateDataTypes, InstantTypes.dtInteger);
       end;
-    FireDAC.Stan.Intf.dtInt16:         DataType := InstantTypes.dtInteger;
+    FireDAC.Stan.Intf.dtInt16:
+      begin
+        // Some brokers store Boolean attributes in a SMALLINT column
+        DataType := InstantTypes.dtInteger;
+        Include(AlternateDataTypes, InstantTypes.dtBoolean);
+      end;
     FireDAC.Stan.Intf.dtInt32:         DataType := InstantTypes.dtInteger;
     FireDAC.Stan.Intf.dtInt64:         DataType := InstantTypes.dtInteger;
     FireDAC.Stan.Intf.dtUInt16:        DataType := InstantTypes.dtInteger;

@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects(tm)
  *   Facade class beta
  *

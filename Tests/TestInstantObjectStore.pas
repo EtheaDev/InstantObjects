@@ -75,6 +75,7 @@ type
     [Test]
     procedure TestAddObjectStore;
     procedure TestFindObjectStore;
+    procedure TestSetItems;
   end;
 
 implementation
@@ -267,6 +268,31 @@ var
 begin
   vReturnValue := FInstantObjectStores.FindObjectStore(TPerson);
   AssertSame(TPerson, vReturnValue.ObjectClass);
+end;
+
+procedure TestTInstantObjectStores.TestSetItems;
+var
+  vStores: TInstantObjectStores;
+  vRaised: string;
+begin
+  // Items[] setter must delegate to TCollection (Assign), not recurse
+  // into itself until stack overflow.
+  vStores := TInstantObjectStores.Create;
+  try
+    vStores.AddObjectStore;
+    vStores.AddObjectStore;
+    vRaised := '';
+    try
+      vStores[0] := vStores[1];
+    except
+      on E: Exception do
+        vRaised := E.ClassName;
+    end;
+    AssertEquals('Unexpected exception', '', vRaised);
+    AssertEquals(2, vStores.Count);
+  finally
+    vStores.Free;
+  end;
 end;
 
 initialization

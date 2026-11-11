@@ -1,4 +1,4 @@
-package DclIODBX_4;
+﻿package DclIODBX_4;
 
 {$R *.res}
 {$R '..\InstantDBX.dcr'}

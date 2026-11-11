@@ -1,4 +1,4 @@
-package IOCore_4;
+﻿package IOCore_4;
 
 {$IFDEF LINUX64}
 {$I '../../InstantDefines.inc'}

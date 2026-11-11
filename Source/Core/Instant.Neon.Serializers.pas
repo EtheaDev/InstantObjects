@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   NEON Serializer
  *)

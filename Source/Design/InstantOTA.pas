@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Borland OTA Interface (Open Tools API) for D7+
  *)

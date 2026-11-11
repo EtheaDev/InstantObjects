@@ -1,4 +1,4 @@
-unit CompanyEdit;
+﻿unit CompanyEdit;
 
 interface
 

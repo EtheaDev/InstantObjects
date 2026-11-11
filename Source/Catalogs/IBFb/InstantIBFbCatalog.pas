@@ -1,4 +1,4 @@
-(*
+ï»¿(*
  *   InstantObjects DBEvolver Support
  *   IB/Fb Catalog
  *)
@@ -227,10 +227,10 @@ function TInstantIBFbCatalog.ColumnTypeToDataType(const ColumnType: Integer;
   out AlternateDataTypes: TInstantDataTypes): Boolean;
 begin
 {RDB$FIELDS.RDB$FIELD_TYPE values
-• BLOB - 261  • BLOB_ID - 45  • BOOLEAN - 17  • CHAR - 14 • CSTRING - 40
-• D_FLOAT - 11  • DOUBLE - 27 • FLOAT - 10  • INT64 - 16  • INTEGER - 8
-• QUAD - 9  • SMALLINT - 7  • DATE - 12 (dialect 3 DATE)  • TIME - 13
-• TIMESTAMP - 35  • VARCHAR - 37
+â€¢ BLOB - 261  â€¢ BLOB_ID - 45  â€¢ BOOLEAN - 17  â€¢ CHAR - 14 â€¢ CSTRING - 40
+â€¢ D_FLOAT - 11  â€¢ DOUBLE - 27 â€¢ FLOAT - 10  â€¢ INT64 - 16  â€¢ INTEGER - 8
+â€¢ QUAD - 9  â€¢ SMALLINT - 7  â€¢ DATE - 12 (dialect 3 DATE)  â€¢ TIME - 13
+â€¢ TIMESTAMP - 35  â€¢ VARCHAR - 37
 These values are always present in table metadata,
 RDB$TYPES.RDB$TYPE_NAME is not always defined for all types }
 
@@ -246,8 +246,11 @@ RDB$TYPES.RDB$TYPE_NAME is not always defined for all types }
       DataType := dtInteger;
     10, 27:  //FLOAT, DOUBLE
       DataType := dtFloat;
-    35:  // TIMESTAMP
-      DataType := dtDateTime;
+    35:  // TIMESTAMP (also for TimeStamp attributes)
+      begin
+        DataType := dtDateTime;
+        Include(AlternateDataTypes, dtTimeStamp);
+      end;
     12:  // DATE
       DataType := dtDate;
     13:  // TIME

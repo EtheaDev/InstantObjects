@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantReferences
  *)
@@ -96,6 +96,7 @@ type
     procedure TestExchange;
     procedure TestHasItem;
     procedure TestIndexOfInstance;
+    procedure TestIndexOfInstanceNotLoaded;
     procedure TestIndexOf_Insert;
     procedure TestLoadReferencesTo_FromStream;
     procedure TestMove;
@@ -283,6 +284,27 @@ begin
     AssertEquals(1, vReturnValue);
   finally
     TObject(vInstance).Free;
+  end;
+end;
+
+procedure TestTInstantExtReferences.TestIndexOfInstanceNotLoaded;
+var
+  vInstance: TProject;
+  vIndex: Integer;
+begin
+  // IndexOfInstance looks for that instance (pointer): a reference not
+  // loaded with the same class and Id is not that instance
+  vIndex := FInstantReferences.AddReference('TProject', 'NOTLOADED');
+  AssertFalse('Reference loaded',
+    FInstantReferences.RefItems[vIndex].HasInstance);
+  vInstance := TProject.Create(FConn);
+  try
+    vInstance.Id := 'NOTLOADED';
+    vInstance.Store; // persistent, with the same class and Id
+    AssertEquals('Index of another instance', -1,
+      FInstantReferences.IndexOfInstance(vInstance));
+  finally
+    vInstance.Free;
   end;
 end;
 

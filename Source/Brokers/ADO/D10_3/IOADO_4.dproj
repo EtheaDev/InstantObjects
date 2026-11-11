@@ -1,4 +1,4 @@
-<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
     <PropertyGroup>
         <ProjectGuid>{EAA1B42E-F51E-4D31-BEBE-52449981CAEA}</ProjectGuid>
         <MainSource>IOADO_4.dpk</MainSource>

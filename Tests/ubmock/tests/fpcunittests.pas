@@ -1,4 +1,4 @@
-{
+﻿{
     $Id: fpcunittests.pas,v 1.2 2005/02/13 00:20:34 decko Exp $
     Copyright (c) 2004, 2005 by Dean Zobec
 

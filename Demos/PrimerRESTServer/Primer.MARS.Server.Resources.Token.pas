@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with MARS Curiosity REST Library
  *   Server.Resources.Token Example
  *)
@@ -136,7 +136,7 @@ begin
       Token.Roles := TArray<string>.Create('reader')
     else
       Token.Roles := TArray<string>.Create('reader', 'standard');
-    //Al token aggiunto l'environment che verr� verificato ad ogni chiamata
+    //Al token aggiunto l'environment che verrà verificato ad ogni chiamata
     Token.Claims.Values[CLAIM_ENVIRONMENT] := Request.GetHeaderParamValue(PARAM_ENVIRONMENT);
     Token.Claims.Values[CLAIM_SERVICE_KEY] := Request.GetHeaderParamValue(PARAM_SERVICEKEY);
     Token.Claims.Values[CLAIM_PROFILE_ID] := LUser.Profile.Id;

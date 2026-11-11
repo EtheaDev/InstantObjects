@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Validation framework - standard validators.
  *)
@@ -135,12 +135,15 @@ begin
       FPieces.Add(LCharRangeValidator);
       LCharRangeValidator.SetValidChars(AValidChars[Pred(I)],
         AValidChars[I + 2]);
-      // no need for the chars validator to take care of the first char in
-      // my range.
-      LCharsValidator.RemoveLastChar;
       // skip the second dot and the range end char.
       Inc(I, 2);
     end
+    // the first char of a range ("x" in "x..y") is handled by the range
+    // validator: it is not added here (removing it later could remove
+    // another char, if "x" was already listed and not added again)
+    else if (Succ(I) < Length(AValidChars) - 1) and
+      (AValidChars[Succ(I)] = '.') and (AValidChars[I + 2] = '.') then
+      // nothing to do
     // everything else is a simple match.
     else
       LCharsValidator.AddChar(LChar);

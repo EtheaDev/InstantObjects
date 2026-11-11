@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Primer Demo - with "internal storage" of Part and Parts
  *   Model.pas unit is located in Model folder

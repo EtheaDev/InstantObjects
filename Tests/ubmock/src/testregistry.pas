@@ -1,4 +1,4 @@
-{
+﻿{
     $Id: testregistry.pas,v 1.1 2005/02/11 22:11:57 decko Exp $
 {
     $Id: testregistry.pp,v 1.3 2005/04/11 18:10:55 michael Exp $

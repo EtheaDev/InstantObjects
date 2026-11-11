@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Connection Manager Component
  *)

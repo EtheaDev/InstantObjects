@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantReference
  *)
@@ -61,6 +61,7 @@ type
     procedure TestReferenceObject_Class;
     procedure TestReferenceObject_ClassName;
     procedure TestReset;
+    procedure TestIsDefaultEmptyWithDefaultValue;
     procedure TestSaveObjectTo_FromStream;
   end;
 
@@ -321,6 +322,34 @@ begin
     AssertTrue('Final IsChanged', FInstantReference.IsChanged);
   finally
     vObj.Free;
+  end;
+end;
+
+procedure TestTInstantReference.TestIsDefaultEmptyWithDefaultValue;
+var
+  vContact: TContact;
+  vIsDefault: Boolean;
+  vRaised: string;
+begin
+  // An empty reference whose metadata has a DefaultValue is simply "not
+  // default": IsDefault must not raise (it is used by streaming and Store).
+  FInstantReference.Metadata.DefaultValue := 'CAT001';
+  vContact := TContact.Create(FConn);
+  try
+    vContact._Category.Value := nil;
+    AssertFalse('Empty reference', vContact._Category.HasReference);
+    vRaised := '';
+    vIsDefault := True;
+    try
+      vIsDefault := vContact._Category.IsDefault;
+    except
+      on E: Exception do
+        vRaised := E.ClassName + ': ' + E.Message;
+    end;
+    AssertEquals('Unexpected exception', '', vRaised);
+    AssertFalse('IsDefault of empty reference', vIsDefault);
+  finally
+    vContact.Free;
   end;
 end;
 

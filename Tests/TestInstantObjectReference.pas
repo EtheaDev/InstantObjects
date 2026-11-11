@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects Test Suite
  *   TestInstantObjectReference
  *)
@@ -53,6 +53,9 @@ type
   published
     [Test]
     procedure TestAssign;
+    procedure TestAssignNotLoaded;
+    procedure TestAssignWithObjectData;
+    procedure TestReadObjectFreesObjectData;
     procedure TestAssignInstance_DestroyInstance;
     procedure TestDereference;
     procedure TestEquals;
@@ -113,6 +116,93 @@ begin
     AssertSame('Instance 2', FInstantObject, FInstantObjectReference.Instance);
   finally
     Source.Free;
+  end;
+end;
+
+procedure TestTInstantObjectReference.TestAssignNotLoaded;
+var
+  Source: TInstantObjectReference;
+begin
+  // Assigning a reference whose object is not loaded (only class and Id,
+  // lazy reference) must copy class and Id.
+  Source := TInstantObjectReference.Create;
+  try
+    Source.ReferenceObject('TCategory', 'CAT001');
+    AssertFalse('Source has instance', Source.HasInstance);
+    FInstantObjectReference.Assign(Source);
+    AssertTrue('HasReference', FInstantObjectReference.HasReference);
+    AssertEquals('ClassName', 'TCategory',
+      FInstantObjectReference.ObjectClassName);
+    AssertEquals('Id', 'CAT001', FInstantObjectReference.ObjectId);
+  finally
+    Source.Free;
+  end;
+end;
+
+procedure TestTInstantObjectReference.TestAssignWithObjectData;
+var
+  Source: TInstantObjectReference;
+  LRaised: string;
+begin
+  // The object data of the source must not be shared with the destination
+  // (both would free it).
+  Source := TInstantObjectReference.Create;
+  try
+    Source.ReferenceObject('TCategory', 'CAT001',
+      TInstantAbstractObjectData.Create(nil));
+    FInstantObjectReference.Assign(Source);
+  finally
+    LRaised := '';
+    try
+      Source.Free;
+      FreeAndNil(FInstantObjectReference);
+    except
+      on E: Exception do
+        LRaised := E.ClassName;
+    end;
+  end;
+  AssertEquals('Error freeing references', '', LRaised);
+end;
+
+var
+  ObjectDataDestroyed: Integer;
+
+type
+  TCountingObjectData = class(TInstantAbstractObjectData)
+  public
+    destructor Destroy; override;
+  end;
+
+destructor TCountingObjectData.Destroy;
+begin
+  Inc(ObjectDataDestroyed);
+  inherited;
+end;
+
+procedure TestTInstantObjectReference.TestReadObjectFreesObjectData;
+var
+  Source, Dest: TInstantObjectReference;
+  vStream: TMemoryStream;
+begin
+  // Reading a reference from a stream replaces its object data: the old
+  // one must be freed (not just forgotten)
+  ObjectDataDestroyed := 0;
+  vStream := TMemoryStream.Create;
+  Source := TInstantObjectReference.Create;
+  Dest := TInstantObjectReference.Create;
+  try
+    Source.ReferenceObject('TCategory', 'CAT001');
+    InstantWriteObjectToStream(vStream, Source);
+    Dest.ReferenceObject('TCategory', 'CAT002',
+      TCountingObjectData.Create(nil));
+    vStream.Position := 0;
+    InstantReadObjectFromStream(vStream, Dest);
+    AssertEquals('Id read', 'CAT001', Dest.ObjectId);
+    AssertEquals('Old object data freed', 1, ObjectDataDestroyed);
+  finally
+    Dest.Free;
+    Source.Free;
+    vStream.Free;
   end;
 end;
 

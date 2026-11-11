@@ -1,4 +1,4 @@
-unit ContactFilterEdit;
+﻿unit ContactFilterEdit;
 
 interface
 

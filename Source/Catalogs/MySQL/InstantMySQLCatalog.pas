@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects DBEvolver Support
  *   MySQL Catalog
  *)
@@ -244,8 +244,10 @@ begin
   end
   else if Pos('blob', ColumnType) > 0 then     // blob, tinyblob, mediumblob, longblob
     DataType := dtBlob
-  else if Pos('datetime', ColumnType) = 1 then
-    DataType := dtDateTime
+  else if Pos('datetime', ColumnType) = 1 then begin
+    DataType := dtDateTime;
+    Include(AlternateDataTypes, dtTimeStamp);   // DATETIME(6) for TimeStamp
+  end
   else if Pos('date', ColumnType) = 1 then
     DataType := dtDate
   // need the following to prevent "timestamp" from matching with "time"

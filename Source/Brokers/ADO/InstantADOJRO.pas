@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   ADO Jet and Replication Objects Interface
  *)

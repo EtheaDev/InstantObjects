@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Class Editor
  *)

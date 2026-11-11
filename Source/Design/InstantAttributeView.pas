@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Attribute View Frame
  *)

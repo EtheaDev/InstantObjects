@@ -1,4 +1,4 @@
-unit PerformanceView;
+﻿unit PerformanceView;
 
 interface
 

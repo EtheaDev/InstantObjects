@@ -1,4 +1,4 @@
-unit Stopwatch;
+﻿unit Stopwatch;
 
 interface
 

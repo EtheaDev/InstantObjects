@@ -1,4 +1,4 @@
-unit CompanyBrowse;
+﻿unit CompanyBrowse;
 
 interface
 

@@ -69,6 +69,8 @@ type
     procedure TestStoreAndRetrievePerson;
     procedure TestStoreAndRetrievePicture;
     procedure TestStoreAndRetrieveContactPhones;
+    procedure TestLocateWhileEditing;
+    procedure TestRevertEditsAndDelete;
   end;
 
 implementation
@@ -94,6 +96,7 @@ procedure TTestSelector.SetUp;
 begin
   FAcc := TXMLFilesAccessor.Create(nil);
   FAcc.RootFolder := ExtractFilePath(ParamStr(0)) + 'XMLTestData';
+  ClearXMLTestData(FAcc.RootFolder);
   ForceDirectories(FAcc.RootFolder);
   FConn := TInstantXMLConnector.Create(nil);
   FConn.Connection := FAcc;
@@ -352,6 +355,84 @@ begin
   Result.Id := AId;
   Result.Name := AName;
   Result.Value := AValue;
+end;
+
+procedure TTestSelector.TestLocateWhileEditing;
+var
+  LCat: TCategory;
+begin
+  // Moving the cursor with Locate while editing must post the pending
+  // changes (CheckBrowseMode), like any TDataSet; otherwise the following
+  // Post stores the wrong object.
+  LCat := CreateCategory('LOCA', 'LocateA', 1);
+  try
+    LCat.Store;
+  finally
+    LCat.Free;
+  end;
+  LCat := CreateCategory('LOCB', 'LocateB', 2);
+  try
+    LCat.Store;
+  finally
+    LCat.Free;
+  end;
+  FSelector.ObjectClass := TCategory;
+  FSelector.Command.Text := 'SELECT * FROM ANY TCategory';
+  FSelector.Open;
+  AssertTrue('LocateA', FSelector.Locate('Name', 'LocateA', []));
+  FSelector.Edit;
+  FSelector.FieldByName('Value').AsInteger := 100;
+  AssertTrue('LocateB', FSelector.Locate('Name', 'LocateB', []));
+  AssertTrue('State after Locate', FSelector.State = dsBrowse);
+  AssertEquals('Current record', 'LocateB',
+    FSelector.FieldByName('Name').AsString);
+  FSelector.Close;
+  LCat := TCategory.Retrieve('LOCA', False, False, FConn);
+  try
+    AssertNotNull(LCat);
+    AssertEquals('Edited value stored', 100, LCat.Value);
+  finally
+    LCat.Free;
+  end;
+end;
+
+procedure TTestSelector.TestRevertEditsAndDelete;
+var
+  LCat: TCategory;
+  LRaised: string;
+begin
+  // Edit+Post, Edit+Post, Delete of the same record, then Revert: the
+  // record must come back with its original values (and the newer revert
+  // buffers must not refer to the deleted, freed, object)
+  LCat := CreateCategory('REVA', 'RevertA', 1);
+  try
+    LCat.Store;
+  finally
+    LCat.Free;
+  end;
+  FSelector.ObjectClass := TCategory;
+  FSelector.Command.Text := 'SELECT * FROM ANY TCategory';
+  FSelector.Open;
+  AssertTrue('Locate', FSelector.Locate('Name', 'RevertA', []));
+  FSelector.Edit;
+  FSelector.FieldByName('Value').AsInteger := 10;
+  FSelector.Post;
+  FSelector.Edit;
+  FSelector.FieldByName('Name').AsString := 'RevertB';
+  FSelector.Post;
+  FSelector.Delete;
+  LRaised := '';
+  try
+    FSelector.Revert;
+  except
+    on E: Exception do
+      LRaised := E.ClassName + ': ' + E.Message;
+  end;
+  AssertEquals('Unexpected exception', '', LRaised);
+  AssertTrue('Locate after revert', FSelector.Locate('Name', 'RevertA', []));
+  AssertEquals('Value after revert', 1,
+    FSelector.FieldByName('Value').AsInteger);
+  FSelector.Close;
 end;
 
 procedure TTestSelector.FieldSetValue;

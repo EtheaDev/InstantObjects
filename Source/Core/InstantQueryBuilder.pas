@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject
  *   InstantQueryBuilder
  *)
@@ -116,7 +116,7 @@ begin
     LWhereCommand := LWhereCommand + ' (UpdateTimeStamp <= :ChangedTo)';
   end;
 
-  //per la paginazione SQL � neccessario la order by
+  //per la paginazione SQL è neccessario la order by
   if RecordCount <> 0 then
   begin
     if OrderByClause = '' then

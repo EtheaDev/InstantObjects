@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObject with MARS Curiosity REST Library
  *   Primer MARS Server Ignition
  *)
@@ -44,7 +44,7 @@ const
   APP_API_PATH = 'rest';
   APP_BASE_PATH = 'primer';
   REST_API_NAME = 'Primer API';
-  REST_API_COPYRIGHT = 'Copyright � - Ethea S.r.l.';
+  REST_API_COPYRIGHT = 'Copyright © - Ethea S.r.l.';
 
 type
   TServerEngine=class

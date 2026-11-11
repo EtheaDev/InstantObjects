@@ -1,4 +1,4 @@
-unit MainData;
+﻿unit MainData;
 
 interface
 

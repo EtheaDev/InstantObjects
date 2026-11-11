@@ -1,4 +1,4 @@
-(*
+﻿(*
  *   InstantObjects
  *   Database build classes
  *)
@@ -387,10 +387,13 @@ type
     TInstantDBBuildAlterFieldSQLCommand)
   private
     FTempFieldMetadata: TInstantFieldMetadata;
+    // Index of the statement being executed (-1 = none)
+    FCurrentStatement: Integer;
   protected
     function GetDescription: string; override;
     function GetSQLStatement(const Index: Integer): string; override;
     function GetSQLStatementCount: Integer; override;
+    procedure InternalExecute; override;
     function InternalExecuteHandleError(const E: Exception): Boolean; override;
   public
     destructor Destroy; override;
@@ -741,7 +744,8 @@ procedure TInstantDBBuildCommandSequence.DoCommandExecuteError(
   const ACommand: TInstantDBBuildCommand; const Error: Exception;
   var RaiseError: Boolean);
 begin
-
+  if Assigned(FCommandExecuteError) then
+    FCommandExecuteError(Self, ACommand, Error, RaiseError);
 end;
 
 procedure TInstantDBBuildCommandSequence.DoExecute;
@@ -1086,7 +1090,10 @@ function TInstantDBBuildAlterFieldGenericSQLCommand.GetSQLStatement(
 
 begin
   Result := inherited GetSQLStatement(Index);
-  FTempFieldMetadata := CreateTempFieldMetadata(NewFieldMetadata);
+  // Created only once: it is added to the fields of the table (needed to
+  // generate the SQL) and removed from there when freed in the destructor
+  if not Assigned(FTempFieldMetadata) then
+    FTempFieldMetadata := CreateTempFieldMetadata(NewFieldMetadata);
   with Broker.Generator do
     case Index of
       0: Result := GenerateAddFieldSQL(FTempFieldMetadata);
@@ -1103,12 +1110,32 @@ begin
   Result := 6;
 end;
 
+procedure TInstantDBBuildAlterFieldGenericSQLCommand.InternalExecute;
+var
+  IStatement: Integer;
+begin
+  FCurrentStatement := -1;
+  for IStatement := 0 to Pred(GetSQLStatementCount) do
+  begin
+    FCurrentStatement := IStatement;
+    ExecuteSQLStatement(IStatement);
+  end;
+  FCurrentStatement := -1;
+end;
+
 function TInstantDBBuildAlterFieldGenericSQLCommand.InternalExecuteHandleError(
   const E: Exception): Boolean;
 begin
-  // Try not to leave the temp field around.
-  if Assigned(FTempFieldMetadata) then
-    Broker.Execute(Broker.Generator.GenerateDropFieldSQL(FTempFieldMetadata));
+  // Try not to leave the temp field around, but only while the original
+  // column still exists: the temp field is created by statement 0 and the
+  // original column is dropped by statement 2. After that the temp field
+  // holds the only copy of the data and must be kept.
+  if Assigned(FTempFieldMetadata) and (FCurrentStatement in [1, 2]) then
+    try
+      Broker.Execute(Broker.Generator.GenerateDropFieldSQL(FTempFieldMetadata));
+    except
+      // Keep the original error
+    end;
   Result := False;
 end;
 

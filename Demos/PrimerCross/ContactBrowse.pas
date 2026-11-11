@@ -1,4 +1,4 @@
-unit ContactBrowse;
+﻿unit ContactBrowse;
 
 interface
 
